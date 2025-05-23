@@ -35,6 +35,9 @@ import GenerateDownloadReportScreen from './screens/Reports/GenerateDownloadRepo
 import RequestReassessmentScreen from './screens/Reports/RequestReassessmentScreen';
 import SearchManualReportsScreen from './screens/Reports/SearchManualReportsScreen'; // Reused from M3, verified for M4
 
+// --- Map Screen ---
+import MapScreen from './screens/MapScreen';
+
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 const AuthContext = createContext();
@@ -337,7 +340,7 @@ const AppTabs = () => (
   >
     <Tab.Screen name="Home" component={HomeScreen} />
     <Tab.Screen name="Reports" component={ReportStack} />
-    <Tab.Screen name="Map" component={PlaceholderScreen} />
+    <Tab.Screen name="Map" component={MapScreen} />
     <Tab.Screen name="Profile" component={ProfileStack} />
   </Tab.Navigator>
 );

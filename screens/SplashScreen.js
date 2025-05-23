@@ -41,10 +41,10 @@ const SplashScreen = ({ navigation }) => {
   }, [navigation, isLoading]);
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.primary }]}>
-      <Text style={[styles.logoText, { color: theme.colors.surface }]}>TremorAid</Text>
-      <ActivityIndicator size="large" color={theme.colors.surface} style={styles.activityIndicator} />
-      <Text style={[styles.subtitle, { color: theme.colors.surface }]}>Loading...</Text>
+    <View style={[styles.container, { backgroundColor: theme.colors.surface }]}>
+      <Text style={[styles.logoText, { color: theme.colors.primary }]}>TremorAid</Text>
+      <ActivityIndicator size="large" color={theme.colors.primary} style={styles.activityIndicator} />
+      <Text style={[styles.subtitle, { color: theme.colors.primary }]}>Loading...</Text>
     </View>
   );
 };
