@@ -4,7 +4,7 @@ import { useState, createContext, useContext, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Provider as PaperProvider, DefaultTheme } from 'react-native-paper';
+import { Provider as PaperProvider, DefaultTheme, Appbar } from 'react-native-paper';
 import { Alert, View, Text } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
@@ -37,6 +37,12 @@ import SearchManualReportsScreen from './screens/Reports/SearchManualReportsScre
 
 // --- Map Screen ---
 import MapScreen from './screens/MapScreen';
+
+// Add this to your imports at the top of the file
+import AftershockProbabilityScreen from './screens/AftershockProbabilityScreen';
+import HandleResourceRequestScreen from './screens/HandleResourceRequestScreen';
+import ResourceRequestDetailsScreen from './screens/ResourceRequestDetailsScreen';
+import ResourceRequestScreen from './screens/ResourceRequestScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -322,27 +328,53 @@ const ReportStack = () => (
   </Stack.Navigator>
 );
 
-const AppTabs = () => ( 
-  <Tab.Navigator
-    screenOptions={({ route }) => ({
-      tabBarIcon: ({ focused, color, size }) => {
-        let iconName;
-        if (route.name === 'Home') iconName = focused ? 'home-analytics' : 'home-outline'; // Changed Home icon
-        else if (route.name === 'Reports') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
-        else if (route.name === 'Map') iconName = focused ? 'map-marker-radius' : 'map-marker-radius-outline';
-        else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
-        return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
-      },
-      tabBarActiveTintColor: theme.colors.primary, tabBarInactiveTintColor: 'gray', headerShown: false, 
-      tabBarStyle: { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.placeholder, borderTopWidth: 0.5 },
-      tabBarLabelStyle: { paddingBottom: 2, fontSize: 10 },
-    })}
-  >
-    <Tab.Screen name="Home" component={HomeScreen} />
-    <Tab.Screen name="Reports" component={ReportStack} />
-    <Tab.Screen name="Map" component={MapScreen} />
-    <Tab.Screen name="Profile" component={ProfileStack} />
-  </Tab.Navigator>
+const TremorAidHeader = () => {
+  return (
+    <Appbar.Header style={{ backgroundColor: theme.colors.primary, elevation: 4 }}>
+      <Appbar.Content title="TremorAid" titleStyle={{ fontWeight: 'bold', fontSize: 20 }} />
+    </Appbar.Header>
+  );
+};
+
+const AppTabs = () => (
+  <View style={{ flex: 1 }}>
+    <TremorAidHeader />
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName;
+          if (route.name === 'Home') iconName = focused ? 'home-analytics' : 'home-outline';
+          else if (route.name === 'Reports') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
+          else if (route.name === 'Map') iconName = focused ? 'map-marker-radius' : 'map-marker-radius-outline';
+          else if (route.name === 'Probability') iconName = focused ? 'pulse' : 'pulse';
+          else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
+          return <MaterialCommunityIcons name={iconName} size={focused ? size + 4 : size} color={color} />;
+        },
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: 'gray',
+        headerShown: false,
+        tabBarStyle: { 
+          backgroundColor: theme.colors.surface, 
+          borderTopColor: theme.colors.placeholder, 
+          borderTopWidth: 0.5,
+          height: 60, // Make the tab bar larger
+          paddingBottom: 8, 
+          paddingTop: 5
+        },
+        tabBarLabelStyle: { 
+          paddingBottom: 5, 
+          fontSize: 12,
+          fontWeight: '500'
+        },
+      })}
+    >
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Reports" component={ReportStack} />
+      <Tab.Screen name="Map" component={MapScreen} />
+      <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />
+      <Tab.Screen name="Profile" component={ProfileStack} />
+    </Tab.Navigator>
+  </View>
 );
 
 export default function App() { 
@@ -358,6 +390,21 @@ const RootNavigator = () => {
           <Stack.Screen name="SplashInitial" component={SplashScreen} initialParams={{ isInitialLaunch: true }} />
           <Stack.Screen name="Auth" component={AuthStack} />
         </>}
+      <Stack.Screen
+        name="ResourceRequestScreen"
+        component={ResourceRequestScreen}
+        options={{ title: 'Resource Requests' }}
+      />
+      <Stack.Screen
+        name="HandleResourceRequest"
+        component={HandleResourceRequestScreen}
+        options={{ title: 'Handle Resource Request' }}
+      />
+      <Stack.Screen
+        name="ResourceRequestDetails"
+        component={ResourceRequestDetailsScreen}
+        options={{ title: 'Request Details' }}
+      />
     </Stack.Navigator>
   );
 };
