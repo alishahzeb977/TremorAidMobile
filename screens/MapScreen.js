@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, ActivityIndicator, Text, TouchableOpacity, ScrollView } from 'react-native';
-import MapView, { Marker, Polygon, Circle, Callout } from 'react-native-maps';
+import MapView, { Marker, Polygon, Circle, Callout, Polyline } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { FAB, Portal, Provider, Button, Card, Title, IconButton, Modal, List, Chip, Menu, useTheme, Divider } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../App';
 import { useNavigation } from '@react-navigation/native'; // Add this import
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { captureRef } from 'react-native-view-shot';
+import * as Print from 'expo-print';
+import * as MediaLibrary from 'expo-media-library';
 
 // Update the mock aftershock data with Pakistani coordinates
 const mockAftershockData = [
@@ -122,6 +127,47 @@ const mockMedicalTeams = [
   }
 ];
 
+// Add mock data for evacuation routes
+const mockEvacuationRoutes = [
+  {
+    id: 'route1',
+    name: 'East Islamabad Evacuation Route',
+    description: 'Route from Islamabad residential area to Community Center',
+    coordinates: [
+      { latitude: 33.6844, longitude: 73.0479 },
+      { latitude: 33.6854, longitude: 73.0489 },
+      { latitude: 33.6874, longitude: 73.0489 },
+      { latitude: 33.6924, longitude: 73.0479 }, // Ends at shelter
+    ],
+    status: 'Open',
+    color: '#4CAF50'
+  },
+  {
+    id: 'route2',
+    name: 'Rawalpindi Evacuation Path',
+    description: 'Route from affected area to Rawalpindi Public School',
+    coordinates: [
+      { latitude: 33.5931, longitude: 73.0449 },
+      { latitude: 33.5941, longitude: 73.0459 },
+      { latitude: 33.5951, longitude: 73.0469 }, // Ends at shelter
+    ],
+    status: 'Partial Blockage',
+    color: '#FF9800'
+  },
+  {
+    id: 'route3',
+    name: 'Peshawar Emergency Route',
+    description: 'Path to Peshawar Field Hospital',
+    coordinates: [
+      { latitude: 34.0151, longitude: 71.5249 }, // Start at affected zone
+      { latitude: 34.0201, longitude: 71.5299 },
+      { latitude: 34.0251, longitude: 71.5349 }, // Ends at medical facility
+    ],
+    status: 'Closed',
+    color: '#F44336'
+  },
+];
+
 const MapScreen = () => {
   const navigation = useNavigation(); // Add this line
   const theme = useTheme();
@@ -148,6 +194,17 @@ const MapScreen = () => {
   const [addResourceModalVisible, setAddResourceModalVisible] = useState(false);
   const [resourceType, setResourceType] = useState('shelter');
   
+  // Add state for evacuation routes
+  const [evacuationRoutes, setEvacuationRoutes] = useState([]);
+  const [showEvacuationRoutes, setShowEvacuationRoutes] = useState(true);
+  const [routeDrawingMode, setRouteDrawingMode] = useState(false);
+  const [routeCoordinates, setRouteCoordinates] = useState([]);
+  const [routeDetailsModalVisible, setRouteDetailsModalVisible] = useState(false);
+  const [selectedRoute, setSelectedRoute] = useState(null);
+  const [addRouteModalVisible, setAddRouteModalVisible] = useState(false);
+  const [mapRef, setMapRef] = useState(null);
+  const [reportGenerationModalVisible, setReportGenerationModalVisible] = useState(false);
+
   const isAdmin = user && user.role === 'Admin';
 
   useEffect(() => {
@@ -193,23 +250,63 @@ const MapScreen = () => {
       // Load resource data
       setShelterData(mockShelters);
       setDistributionData(mockDistributionPoints);
-      setMedicalData(mockMedicalTeams);
+      setMedicalData(mockMedicalTeams());
+      setEvacuationRoutes(mockEvacuationRoutes);
     })();
   }, []);
+
+  // Check for updated route params when screen comes into focus
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      const params = navigation.getState().routes
+        .find(r => r.name === 'Map')?.params;
+      
+      if (params?.updatedRoute) {
+        console.log('Received updated route:', params.updatedRoute);
+        
+        // Update the routes array with the edited route
+        setEvacuationRoutes(currentRoutes => {
+          return currentRoutes.map(route => 
+            route.id === params.updatedRoute.id ? params.updatedRoute : route
+          );
+        });
+        
+        // Clear the navigation params
+        navigation.setParams({ updatedRoute: null });
+      }
+    });
+
+    // Cleanup the listener on unmount
+    return unsubscribe;
+  }, [navigation]);
 
   const cancelDrawing = () => {
     console.log('Canceling drawing');
     setCoordinates([]);
+    setRouteCoordinates([]);
     setDrawingMode(null);
+    setRouteDrawingMode(false);
     setIsFabOpen(false);    
+  };
+
+  // Add function to handle route drawing
+  const handleRouteDrawing = (e) => {
+    if (routeDrawingMode) {
+      const { latitude, longitude } = e.nativeEvent.coordinate;
+      setRouteCoordinates(prevCoordinates => [...prevCoordinates, { latitude, longitude }]);
+    }
   };
 
   const handleMapPress = (e) => {
     if (drawingMode) {
+      // Existing zone drawing logic
       console.log('Drawing mode:', drawingMode);
       const { latitude, longitude } = e.nativeEvent.coordinate;
       console.log('Adding point:', { latitude, longitude });
       setCoordinates(prevCoordinates => [...prevCoordinates, { latitude, longitude }]);
+    } else if (routeDrawingMode) {
+      // Route drawing logic
+      handleRouteDrawing(e);
     } else if (isAdmin) {
       // For admin, when not in drawing mode, allow adding resources
       setAddResourceModalVisible(true);
@@ -287,13 +384,28 @@ const MapScreen = () => {
     }, 300);
   };
 
-  if (!location) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#6B21A8" />
-      </View>
-    );
-  }
+  const saveRoute = () => {
+    if (routeCoordinates.length >= 2) {
+      const newRoute = {
+        id: `route_${Date.now()}`,
+        name: 'New Evacuation Route',
+        description: 'Route description',
+        coordinates: routeCoordinates,
+        status: 'Open',
+        color: '#4CAF50'
+      };
+
+      setEvacuationRoutes(prevRoutes => [...prevRoutes, newRoute]);
+      setRouteCoordinates([]);
+      setRouteDrawingMode(false);
+      
+      // Open modal to edit route details
+      setSelectedRoute(newRoute);
+      setRouteDetailsModalVisible(true);
+    } else {
+      alert('A route must have at least 2 points');
+    }
+  };
 
   const renderMarkerIcon = (type, status) => {
     switch (type) {
@@ -321,12 +433,157 @@ const MapScreen = () => {
     }
   };
 
+  // Add function to handle route press
+  const handleRoutePress = (route) => {
+    setSelectedRoute(route);
+    setRouteDetailsModalVisible(true);
+  };
+
+  // Add function to generate map report
+  const generateMapReport = async (format) => {
+    try {
+      // Request permissions if necessary
+      const { status } = await MediaLibrary.requestPermissionsAsync();
+      if (status !== 'granted') {
+        alert('Sorry, we need media library permissions to save the report');
+        return;
+      }
+
+      if (format === 'image') {
+        // Capture the map view as an image
+        const result = await captureRef(mapRef, {
+          format: 'jpg',
+          quality: 0.8,
+        });
+
+        // Save to media library
+        const asset = await MediaLibrary.createAssetAsync(result);
+        
+        // Share the image
+        await Sharing.shareAsync(result);
+        
+        alert('Map screenshot saved and ready to share');
+      } else if (format === 'pdf') {
+        // First capture the map as an image
+        const mapImage = await captureRef(mapRef, {
+          format: 'jpg',
+          quality: 0.8,
+        });
+
+        // Create a PDF with the image and data
+        const htmlContent = `
+          <html>
+          <head>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              h1 { color: #6200ee; }
+              .section { margin-bottom: 20px; }
+              table { border-collapse: collapse; width: 100%; }
+              th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+              th { background-color: #f2f2f2; }
+              .map-container { text-align: center; margin: 20px 0; }
+              .map-image { max-width: 100%; height: auto; }
+            </style>
+          </head>
+          <body>
+            <h1>TremorAid Geospatial Report</h1>
+            <p>Generated on ${new Date().toLocaleString()}</p>
+            
+            <div class="map-container">
+              <img class="map-image" src="data:image/jpeg;base64,${mapImage}" alt="Map View" />
+            </div>
+            
+            <div class="section">
+              <h2>Resource Summary</h2>
+              <table>
+                <tr>
+                  <th>Resource Type</th>
+                  <th>Count</th>
+                </tr>
+                <tr>
+                  <td>Shelters</td>
+                  <td>${shelterData.length}</td>
+                </tr>
+                <tr>
+                  <td>Distribution Points</td>
+                  <td>${distributionData.length}</td>
+                </tr>
+                <tr>
+                  <td>Medical Teams</td>
+                  <td>${medicalData.length}</td>
+                </tr>
+                <tr>
+                  <td>Evacuation Routes</td>
+                  <td>${evacuationRoutes.length}</td>
+                </tr>
+                <tr>
+                  <td>Aftershock Zones</td>
+                  <td>${aftershockData.length}</td>
+                </tr>
+                <tr>
+                  <td>Safe Zones</td>
+                  <td>${safeZones.length}</td>
+                </tr>
+                <tr>
+                  <td>Danger Zones</td>
+                  <td>${dangerZones.length}</td>
+                </tr>
+              </table>
+            </div>
+            
+            <div class="section">
+              <h2>Shelter Details</h2>
+              <table>
+                <tr>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Capacity</th>
+                  <th>Occupancy</th>
+                </tr>
+                ${shelterData.map(s => `
+                  <tr>
+                    <td>${s.name}</td>
+                    <td>${s.status}</td>
+                    <td>${s.capacity}</td>
+                    <td>${s.occupancy}</td>
+                  </tr>
+                `).join('')}
+              </table>
+            </div>
+            
+            <p>This report was generated by TremorAid for emergency response planning.</p>
+          </body>
+          </html>
+        `;
+
+        const { uri } = await Print.printToFileAsync({ html: htmlContent });
+        
+        // Share the PDF
+        await Sharing.shareAsync(uri);
+      }
+
+      setReportGenerationModalVisible(false);
+    } catch (error) {
+      console.error('Error generating report:', error);
+      alert('Failed to generate report: ' + error.message);
+    }
+  };
+
+  if (!location) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#6B21A8" />
+      </View>
+    );
+  }
+
   return (
     <Provider>
       <View style={styles.container}>
         <View style={styles.topBar} />
         <View style={[styles.mapContainer, mapFullscreen && styles.fullscreenMap]}>
           <MapView
+            ref={ref => setMapRef(ref)}
             style={styles.map}
             initialRegion={{
               latitude: 30.3753, // Center of Pakistan (approximate)
@@ -349,12 +606,22 @@ const MapScreen = () => {
               </View>
             </Marker>
 
-            {/* Drawing in progress */}
+            {/* Drawing in progress - zone */}
             {coordinates.length > 0 && (
               <Polygon
                 coordinates={coordinates}
                 strokeColor={drawingMode === 'safe' ? '#4CAF50' : '#FF5252'}
                 fillColor={drawingMode === 'safe' ? 'rgba(76,175,80,0.3)' : 'rgba(255,82,82,0.3)'}
+              />
+            )}
+
+            {/* Drawing in progress - route */}
+            {routeCoordinates.length > 0 && (
+              <Polyline
+                coordinates={routeCoordinates}
+                strokeWidth={4}
+                strokeColor="#2196F3"
+                lineDashPattern={[5, 2]}
               />
             )}
 
@@ -376,6 +643,50 @@ const MapScreen = () => {
                 strokeColor="#FF5252"
                 fillColor="rgba(255,82,82,0.3)"
               />
+            ))}
+            
+            {/* Evacuation routes */}
+            {showEvacuationRoutes && evacuationRoutes.map((route) => (
+              <Polyline
+                key={`route-${route.id}`}
+                coordinates={route.coordinates}
+                strokeWidth={4}
+                strokeColor={route.color}
+                tappable={true}
+                onPress={() => handleRoutePress(route)}
+              >
+                <Callout tooltip>
+                  <View style={styles.calloutView}>
+                    <Text style={styles.calloutTitle}>{route.name}</Text>
+                    <Text style={styles.calloutSubtitle}>Route • {route.status}</Text>
+                    <Text style={styles.calloutAction}>Tap for details</Text>
+                  </View>
+                </Callout>
+              </Polyline>
+            ))}
+            
+            {/* Evacuation route start/end markers */}
+            {showEvacuationRoutes && evacuationRoutes.map((route) => (
+              <React.Fragment key={`routemarkers-${route.id}`}>
+                {/* Start marker */}
+                <Marker
+                  coordinate={route.coordinates[0]}
+                  anchor={{ x: 0.5, y: 0.5 }}
+                >
+                  <View style={styles.routeMarker}>
+                    <MaterialCommunityIcons name="flag-outline" size={14} color={route.color} />
+                  </View>
+                </Marker>
+                {/* End marker */}
+                <Marker
+                  coordinate={route.coordinates[route.coordinates.length - 1]}
+                  anchor={{ x: 0.5, y: 0.5 }}
+                >
+                  <View style={[styles.routeMarker, { borderColor: route.color }]}>
+                    <MaterialCommunityIcons name="flag-checkered" size={14} color={route.color} />
+                  </View>
+                </Marker>
+              </React.Fragment>
             ))}
             
             {/* Aftershock probability circles */}
@@ -480,9 +791,19 @@ const MapScreen = () => {
               style={styles.controlButton}
               containerColor="white"
             />
+            {isAdmin && (
+              <IconButton
+                icon="file-export"
+                iconColor="#6200ee"
+                size={24}
+                onPress={() => setReportGenerationModalVisible(true)}
+                style={styles.controlButton}
+                containerColor="white"
+              />
+            )}
           </View>
           
-          {/* Layers Menu */}
+          {/* Layers Menu - Add evacuation routes toggle */}
           <Menu
             visible={layersMenuVisible}
             onDismiss={() => setLayersMenuVisible(false)}
@@ -520,9 +841,17 @@ const MapScreen = () => {
                 setLayersMenuVisible(false);
               }}
             />
+            <Menu.Item
+              title="Evacuation Routes"
+              leadingIcon={showEvacuationRoutes ? 'check-box-outline' : 'checkbox-blank-outline'}
+              onPress={() => {
+                setShowEvacuationRoutes(!showEvacuationRoutes);
+                setLayersMenuVisible(false);
+              }}
+            />
           </Menu>
           
-          {/* Legend Modal */}
+          {/* Legend Modal - Add evacuation routes section */}
           <Modal visible={legendVisible} onDismiss={() => setLegendVisible(false)} contentContainerStyle={styles.modalContent}>
             <Card>
               <Card.Title title="Map Legend" />
@@ -579,6 +908,26 @@ const MapScreen = () => {
                 
                 <Divider style={styles.legendDivider} />
                 
+                <List.Section title="Evacuation Routes">
+                  <List.Item
+                    title="Open Route"
+                    description="Safe to travel"
+                    left={props => <View style={[styles.legendLine, {backgroundColor: '#4CAF50'}]} />}
+                  />
+                  <List.Item
+                    title="Partially Blocked"
+                    description="Some obstacles, proceed with caution"
+                    left={props => <View style={[styles.legendLine, {backgroundColor: '#FF9800'}]} />}
+                  />
+                  <List.Item
+                    title="Closed Route"
+                    description="Impassable, do not use"
+                    left={props => <View style={[styles.legendLine, {backgroundColor: '#F44336'}]} />}
+                  />
+                </List.Section>
+                
+                <Divider style={styles.legendDivider} />
+                
                 <List.Section title="Zones">
                   <List.Item
                     title="Safe Zone"
@@ -594,6 +943,114 @@ const MapScreen = () => {
               </Card.Content>
               <Card.Actions>
                 <Button onPress={() => setLegendVisible(false)}>Close</Button>
+              </Card.Actions>
+            </Card>
+          </Modal>
+          
+          {/* Evacuation Route Details Modal */}
+          <Modal visible={routeDetailsModalVisible} onDismiss={() => setRouteDetailsModalVisible(false)} contentContainerStyle={styles.resourceModalContent}>
+            {selectedRoute && (
+              <Card>
+                <Card.Title 
+                  title={selectedRoute.name}
+                  subtitle={`Evacuation Route • ${selectedRoute.status}`}
+                  left={(props) => (
+                    <View style={[props, styles.resourceModalIcon, { backgroundColor: selectedRoute.color }]}>
+                      <MaterialCommunityIcons 
+                        name="routes" 
+                        size={24} 
+                        color="white"
+                      />
+                    </View>
+                  )}
+                />
+                <Card.Content>
+                  <Text style={styles.modalSectionTitle}>Description</Text>
+                  <Text style={styles.modalValue}>{selectedRoute.description || "No description available."}</Text>
+                  
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalLabel}>Status:</Text>
+                    <Text style={[styles.modalValue, {
+                      color: selectedRoute.status === 'Open' ? '#4CAF50' : 
+                             selectedRoute.status === 'Partial Blockage' ? '#FF9800' : '#F44336'
+                    }]}>
+                      {selectedRoute.status}
+                    </Text>
+                  </View>
+                  
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalLabel}>Route Length:</Text>
+                    <Text style={styles.modalValue}>
+                      {selectedRoute.coordinates.length} points
+                    </Text>
+                  </View>
+                  
+                  <Text style={styles.modalSectionTitle}>Start and End Points</Text>
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalLabel}>Start:</Text>
+                    <Text style={styles.modalValue}>
+                      {selectedRoute.coordinates[0].latitude.toFixed(4)}, 
+                      {selectedRoute.coordinates[0].longitude.toFixed(4)}
+                    </Text>
+                  </View>
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalLabel}>End:</Text>
+                    <Text style={styles.modalValue}>
+                      {selectedRoute.coordinates[selectedRoute.coordinates.length-1].latitude.toFixed(4)}, 
+                      {selectedRoute.coordinates[selectedRoute.coordinates.length-1].longitude.toFixed(4)}
+                    </Text>
+                  </View>
+                </Card.Content>
+                <Card.Actions>
+                  {isAdmin && (
+                    <Button 
+                      icon="pencil" 
+                      onPress={() => {
+                        setRouteDetailsModalVisible(false);
+                        navigation.navigate('EditRoute', { route: selectedRoute });
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  )}
+                  <Button onPress={() => setRouteDetailsModalVisible(false)}>Close</Button>
+                </Card.Actions>
+              </Card>
+            )}
+          </Modal>
+          
+          {/* Report Generation Modal */}
+          <Modal visible={reportGenerationModalVisible} onDismiss={() => setReportGenerationModalVisible(false)} contentContainerStyle={styles.modalContent}>
+            <Card>
+              <Card.Title title="Generate Geospatial Report" />
+              <Card.Content>
+                <Text style={styles.reportModalText}>
+                  Create a report of the current map view to share with stakeholders. 
+                  This will include all visible resources, zones, and routes.
+                </Text>
+                
+                <View style={styles.reportTypeContainer}>
+                  <TouchableOpacity
+                    style={styles.reportButton}
+                    onPress={() => generateMapReport('image')}
+                  >
+                    <MaterialCommunityIcons name="image" size={32} color="#2196F3" />
+                    <Text style={styles.reportButtonText}>Map Screenshot</Text>
+                    <Text style={styles.reportButtonSubtext}>Quick visual reference</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={styles.reportButton}
+                    onPress={() => generateMapReport('pdf')}
+                  >
+                    <MaterialCommunityIcons name="file-pdf-box" size={32} color="#F44336" />
+                    <Text style={styles.reportButtonText}>Detailed PDF Report</Text>
+                    <Text style={styles.reportButtonSubtext}>With resource statistics</Text>
+                  </TouchableOpacity>
+                </View>
+              </Card.Content>
+              <Card.Actions>
+                <Button onPress={() => setReportGenerationModalVisible(false)}>Cancel</Button>
               </Card.Actions>
             </Card>
           </Modal>
@@ -857,10 +1314,11 @@ const MapScreen = () => {
         )}
 
         <Portal>
+          {/* Existing FAB Group - Modify to include routes */}
           <FAB.Group
             visible={!mapFullscreen && isAdmin}
             open={isFabOpen}
-            icon={drawingMode ? 'close' : 'pencil'} 
+            icon={drawingMode || routeDrawingMode ? 'close' : 'pencil'} 
             actions={[
               {
                 icon: 'shield-check',
@@ -868,6 +1326,7 @@ const MapScreen = () => {
                 onPress: () => {
                   console.log('Starting safe zone drawing');
                   setDrawingMode('safe');
+                  setRouteDrawingMode(false);
                   setIsFabOpen(false);
                 },
                 color: '#4CAF50',
@@ -878,19 +1337,38 @@ const MapScreen = () => {
                 onPress: () => {
                   console.log('Starting danger zone drawing');
                   setDrawingMode('danger');
+                  setRouteDrawingMode(false);
                   setIsFabOpen(false);
                 },
                 color: '#FF5252',
+              },
+              {
+                icon: 'routes',
+                label: 'Evacuation Route',
+                onPress: () => {
+                  console.log('Starting evacuation route drawing');
+                  setDrawingMode(null);
+                  setRouteDrawingMode(true);
+                  setIsFabOpen(false);
+                },
+                color: '#2196F3',
               }
             ]}
             onStateChange={({ open }) => {
               console.log('FAB state changed:', open);
               if (drawingMode && !open) {
-                // If we're drawing and the FAB is closed, save the zone
+                // If we're drawing zones and the FAB is closed, save the zone
                 if (coordinates.length >= 3) {
                   saveZone();
                 } else {
                   cancelDrawing();
+                }
+              } else if (routeDrawingMode && !open) {
+                // If we're drawing routes and the FAB is closed, save the route
+                if (routeCoordinates.length >= 2) {
+                  saveRoute();
+                } else {
+                  cancelRouteDrawing();
                 }
               } else {
                 setIsFabOpen(open);
@@ -914,8 +1392,7 @@ const styles = StyleSheet.create({
     opacity: 0.25,
   },
   mapContainer: {
-    height: '50%', // Only take up half of the screen by default
-    position: 'relative',
+    height: '50%' // Only take up half of the screen by default
   },
   fullscreenMap: {
     height: '100%',
@@ -1135,6 +1612,49 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#757575',
     marginTop: 8,
+  },
+  routeMarker: {
+    backgroundColor: 'white',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#2196F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legendLine: {
+    height: 4,
+    width: 24,
+    borderRadius: 2,
+    marginTop: 10,
+  },
+  reportModalText: {
+    fontSize: 14,
+    marginBottom: 16,
+  },
+  reportTypeContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 10,
+  },
+  reportButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '48%',
+    padding: 16,
+    borderRadius: 8,
+    backgroundColor: '#f5f5f5',
+  },
+  reportButtonText: {
+    marginTop: 8,
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  reportButtonSubtext: {
+    fontSize: 12,
+    color: '#757575',
+    marginTop: 4,
   },
 });
 

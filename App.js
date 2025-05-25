@@ -44,6 +44,7 @@ import HandleResourceRequestScreen from './screens/HandleResourceRequestScreen';
 import ResourceRequestDetailsScreen from './screens/ResourceRequestDetailsScreen';
 import ResourceRequestScreen from './screens/ResourceRequestScreen';
 import EditResourceRequestScreen from './screens/EditResourceRequestScreen';
+import EditRoute from './screens/EditRoute';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -410,6 +411,17 @@ const RootNavigator = () => {
         name="EditResourceRequest"
         component={EditResourceRequestScreen}
         options={{ title: 'Edit Resource Request' }}
+      />
+      <Stack.Screen
+        name="EditRoute"
+        component={EditRoute}
+        options={{ 
+          title: 'Edit Evacuation Route',
+          headerStyle: {
+            backgroundColor: '#6200ee',
+          },
+          headerTintColor: '#fff',
+        }} 
       />
     </Stack.Navigator>
   );
