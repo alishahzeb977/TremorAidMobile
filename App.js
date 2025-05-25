@@ -43,6 +43,7 @@ import AftershockProbabilityScreen from './screens/AftershockProbabilityScreen';
 import HandleResourceRequestScreen from './screens/HandleResourceRequestScreen';
 import ResourceRequestDetailsScreen from './screens/ResourceRequestDetailsScreen';
 import ResourceRequestScreen from './screens/ResourceRequestScreen';
+import EditResourceRequestScreen from './screens/EditResourceRequestScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -404,6 +405,11 @@ const RootNavigator = () => {
         name="ResourceRequestDetails"
         component={ResourceRequestDetailsScreen}
         options={{ title: 'Request Details' }}
+      />
+      <Stack.Screen
+        name="EditResourceRequest"
+        component={EditResourceRequestScreen}
+        options={{ title: 'Edit Resource Request' }}
       />
     </Stack.Navigator>
   );
