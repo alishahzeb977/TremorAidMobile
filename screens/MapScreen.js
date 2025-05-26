@@ -572,7 +572,7 @@ const MapScreen = () => {
   if (!location) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#6B21A8" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
@@ -769,7 +769,7 @@ const MapScreen = () => {
           <View style={styles.mapControls}>
             <IconButton
               icon="fullscreen"
-              iconColor="#6200ee"
+              iconColor={theme.colors.primary}
               size={24}
               onPress={() => setMapFullscreen(!mapFullscreen)}
               style={styles.controlButton}
@@ -777,7 +777,7 @@ const MapScreen = () => {
             />
             <IconButton
               icon="layers"
-              iconColor="#6200ee"
+              iconColor={theme.colors.primary}
               size={24}
               onPress={() => setLayersMenuVisible(true)}
               style={styles.controlButton}
@@ -785,7 +785,7 @@ const MapScreen = () => {
             />
             <IconButton
               icon="help-circle-outline"
-              iconColor="#6200ee"
+              iconColor={theme.colors.primary}
               size={24}
               onPress={() => setLegendVisible(true)}
               style={styles.controlButton}
@@ -794,7 +794,7 @@ const MapScreen = () => {
             {isAdmin && (
               <IconButton
                 icon="file-export"
-                iconColor="#6200ee"
+                iconColor={theme.colors.primary}
                 size={24}
                 onPress={() => setReportGenerationModalVisible(true)}
                 style={styles.controlButton}
@@ -852,7 +852,13 @@ const MapScreen = () => {
           </Menu>
           
           {/* Legend Modal - Add evacuation routes section */}
-          <Modal visible={legendVisible} onDismiss={() => setLegendVisible(false)} contentContainerStyle={styles.modalContent}>
+          <Modal 
+            visible={legendVisible} 
+            onDismiss={() => setLegendVisible(false)} 
+            contentContainerStyle={styles.modalContent}>
+
+            
+            
             <Card>
               <Card.Title title="Map Legend" />
               <Card.Content>
@@ -1256,20 +1262,20 @@ const MapScreen = () => {
               <Card.Title 
                 title="Map Overview" 
                 subtitle="Resource & Risk Assessment"
-                left={(props) => <MaterialCommunityIcons {...props} name="map-legend" size={30} color="#6200ee" />}
+                left={(props) => <MaterialCommunityIcons {...props} name="map-legend" size={30} color={theme.colors.primary} />}
               />
               <Card.Content>
                 <View style={styles.statsRow}>
                   <View style={styles.statItem}>
-                    <Text style={styles.statValue}>{shelterData.length}</Text>
+                    <Text style={[styles.statValue, { color: theme.colors.primary }]}>{shelterData.length}</Text>
                     <Text style={styles.statLabel}>Shelters</Text>
                   </View>
                   <View style={styles.statItem}>
-                    <Text style={styles.statValue}>{distributionData.length}</Text>
+                    <Text style={[styles.statValue, { color: theme.colors.primary }]}>{distributionData.length}</Text>
                     <Text style={styles.statLabel}>Distribution Points</Text>
                   </View>
                   <View style={styles.statItem}>
-                    <Text style={styles.statValue}>{medicalData.length}</Text>
+                    <Text style={[styles.statValue, { color: theme.colors.primary }]}>{medicalData.length}</Text>
                     <Text style={styles.statLabel}>Medical Teams</Text>
                   </View>
                 </View>
@@ -1287,6 +1293,7 @@ const MapScreen = () => {
                   onPress={() => {}} 
                   icon="information" 
                   style={{marginRight: 8}}
+                  buttonColor = {theme.colors.primary}
                 >
                   Details
                 </Button>
@@ -1295,6 +1302,9 @@ const MapScreen = () => {
                     mode="outlined"
                     icon="chart-box" 
                     onPress={() => navigation.navigate('ResourceRequestScreen')}
+                    buttonColor= {theme.colors.surface}
+                    iconColor={theme.colors.primary}
+                    textColor={theme.colors.primary}
                   >
                     View Requests
                   </Button>
@@ -1319,10 +1329,37 @@ const MapScreen = () => {
             visible={!mapFullscreen && isAdmin}
             open={isFabOpen}
             icon={drawingMode || routeDrawingMode ? 'close' : 'pencil'} 
+            color= {theme.colors.primary}
+            
             actions={[
-              
+              {
+                icon: 'shield-check',
+                label: 'Safe Zone',
+                onPress: () => {
+                  console.log('Starting safe zone drawing');
+                  setDrawingMode('safe');
+                  setRouteDrawingMode(false);
+                  setIsFabOpen(false);
+                },
+                color: '#4CAF50',
+              },
+              {
+                icon: 'alert',
+                label: 'Danger Zone',
+                onPress: () => {
+                  console.log('Starting danger zone drawing');
+                  setDrawingMode('danger');
+                  setRouteDrawingMode(false);
+                  setIsFabOpen(false);
+                },
+                color: '#FF5252',
+              },
               {
                 icon: 'routes',
+                style: { 
+                  position: 'absolute',
+                  bottom: 20 
+                },
                 label: 'Evacuation Route',
                 onPress: () => {
                   console.log('Starting evacuation route drawing');
@@ -1334,15 +1371,16 @@ const MapScreen = () => {
               }
             ]}
             onStateChange={({ open }) => {
-              console.log('FAB state changed:', open);
-              if (drawingMode && !open) {
-                // If we're drawing zones and the FAB is closed, save the zone
-                if (coordinates.length >= 3) {
-                  saveZone();
-                } else {
-                  cancelDrawing();
-                }
-              } else if (routeDrawingMode && !open) {
+              // console.log('FAB state changed:', open);
+              // if (drawingMode && !open) {
+              //   // If we're drawing zones and the FAB is closed, save the zone
+              //   if (coordinates.length >= 3) {
+              //     saveZone();
+              //   } else {
+              //     cancelDrawing();
+              //   }
+              //} else 
+              if (routeDrawingMode) {
                 // If we're drawing routes and the FAB is closed, save the route
                 if (routeCoordinates.length >= 2) {
                   saveRoute();
@@ -1365,13 +1403,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
-    height: 25,
-    backgroundColor: 'white',
-    opacity: 0.25,
-  },
+  // topBar: {
+  //   height: 25,
+  //   backgroundColor: 'black',
+  //   opacity: 1.0,
+  // },
   mapContainer: {
-    height: '50%' // Only take up half of the screen by default
+    height: '65%' // Only take up half of the screen by default
   },
   fullscreenMap: {
     height: '100%',
@@ -1386,20 +1424,25 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    margin: 16,
-    right: 0,
-    bottom: 20, // Moved up to avoid tab bar
-    zIndex: 999, // Ensure button stays on top
+    margin: 10,
+    right: 300,
+    top: 300, // Moved up to avoid tab bar
+    //zIndex: 999, // Ensure button stays on top
+    //color: 'transparent',
+    backgroundColor: 'transparent',
+    height: 150,
+    
   },
   mapControls: {
     position: 'absolute',
-    top: 10, 
-    right: 10,
+    top: 60, 
+    right: 5,
     flexDirection: 'column',
   },
   controlButton: {
     marginBottom: 8,
     backgroundColor: 'white',
+    color: '#6200ee',
   },
   infoContainer: {
     flex: 1,

@@ -93,7 +93,7 @@ let mockReassessmentRequests = [];
 
 const theme = {
     ...DefaultTheme, roundness: 8,
-    colors: { ...DefaultTheme.colors, primary: '#6200ee', accent: '#03dac4', surface: '#ffffff', background: '#f6f6f6', text: '#000000', placeholder: '#a9a9a9', error: '#B00020', disabled: '#e0e0e0', onPrimary: '#ffffff', success: '#4CAF50', },
+    colors: { ...DefaultTheme.colors, primary: '#2170A5', accent: '#03dac4', surface: '#ffffff', background: '#f6f6f6', text: '#000000', placeholder: '#a9a9a9', error: '#B00020', disabled: '#e0e0e0', onPrimary: '#ffffff', success: '#4CAF50', },
 };
 
 function AuthProvider({ children }) {
@@ -391,13 +391,13 @@ const ResourceRequestsStack = () => (
   </Stack.Navigator>
 );
 
-const TremorAidHeader = () => {
-  return (
-    <Appbar.Header style={{ backgroundColor: theme.colors.primary, elevation: 4 }}>
-      <Appbar.Content title="TremorAid" titleStyle={{ fontWeight: 'bold', fontSize: 20 }} />
-    </Appbar.Header>
-  );
-};
+// const TremorAidHeader = () => {
+//   return (
+//     <Appbar.Header style={{ backgroundColor: theme.colors.primary, elevation: 4 }}>
+//       <Appbar.Content title="TremorAid" titleStyle={{ fontWeight: 'bold', fontSize: 20 }} />
+//     </Appbar.Header>
+//   );
+// };
 
 const AppTabs = () => {
   const { user } = useAuth();
@@ -405,7 +405,7 @@ const AppTabs = () => {
   
   return (
     <View style={{ flex: 1 }}>
-      <TremorAidHeader />
+      {/* <TremorAidHeader /> */}
       <Tab.Navigator
         screenOptions={({ route }) => ({
           tabBarIcon: ({ focused, color, size }) => {
