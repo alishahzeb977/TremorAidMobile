@@ -1,153 +1,410 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Alert } from 'react-native';
-import { TextInput, Button, Text, useTheme, Card, Title, Paragraph, Divider, HelperText } from 'react-native-paper';
-import { useAuth } from '../App'; // Assuming App.js is in the parent directory
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  Platform,
+  Alert
+} from 'react-native';
+import {
+  Avatar,
+  Title,
+  Caption,
+  Text,
+  Button,
+  Divider,
+  List,
+  Card,
+  Surface,
+  useTheme,
+  IconButton,
+  ActivityIndicator,
+  Portal,
+  Dialog,
+  TextInput
+} from 'react-native-paper';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import * as ImagePicker from 'expo-image-picker';
+import { useAuth } from '../App';
 
 const ProfileScreen = ({ navigation }) => {
   const theme = useTheme();
-  const { user, logout, updateUserProfile, getApplicationStatus } = useAuth();
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [name, setName] = useState(user?.name || '');
-  const [email, setEmail] = useState(user?.email || ''); // Email typically not editable, but shown
-  const [applicationStatus, setApplicationStatus] = useState(null);
-  const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    if (user) {
-      setName(user.name);
-      setEmail(user.email);
-      const status = getApplicationStatus(); // Get latest status
-      setApplicationStatus(status || user.applicationStatus); // Use latest or fallback
-    }
-  }, [user, getApplicationStatus]);
+  const { user, logout } = useAuth();
+  const [profileImage, setProfileImage] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [editDialogVisible, setEditDialogVisible] = useState(false);
+  const [editField, setEditField] = useState('');
+  const [editValue, setEditValue] = useState('');
   
-  // Refetch status when screen focuses, e.g., after applying or admin action
+  const [userDetails, setUserDetails] = useState({
+    name: user?.name || "User Name",
+    email: user?.email || "user@example.com",
+    phone: "+92 300 1234567",
+    location: "Islamabad, Pakistan",
+    role: user?.role || "User",
+    joinDate: "January 2024",
+    reportsSubmitted: 12,
+    verificationStatus: "Verified"
+  });
+
   useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', () => {
-      if (user) {
-        const status = getApplicationStatus();
-        setApplicationStatus(status || user.applicationStatus);
+    (async () => {
+      if (Platform.OS !== 'web') {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission Required', 'Sorry, we need camera roll permissions to upload a profile photo!');
+        }
       }
-    });
-    return unsubscribe;
-  }, [navigation, user, getApplicationStatus]);
+    })();
+  }, []);
 
+  const pickImage = async () => {
+    try {
+      setLoading(true);
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
 
-  const validate = () => {
-    let tempErrors = {};
-    if (!name.trim()) tempErrors.name = "Name cannot be empty.";
-    setErrors(tempErrors);
-    return Object.keys(tempErrors).length === 0;
-  };
-
-  const handleSaveChanges = () => {
-    if (!validate()) return;
-    if (updateUserProfile({ name })) {
-      setIsEditing(false);
+      setLoading(false);
+      
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setProfileImage(result.assets[0].uri);
+      }
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', 'Something went wrong while selecting an image.');
+      console.error('Image picker error:', error);
     }
   };
 
-  const handleLogout = () => {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Logout", onPress: () => logout() } // logout will clear user, RootNavigator handles navigation
-    ]);
+  const handleCameraLaunch = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Sorry, we need camera permissions to take a photo!');
+        return;
+      }
+
+      setLoading(true);
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+
+      setLoading(false);
+      
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setProfileImage(result.assets[0].uri);
+      }
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', 'Something went wrong while taking a photo.');
+      console.error('Camera error:', error);
+    }
   };
 
-  if (!user) {
-    // This case should ideally not happen if navigation is set up correctly
-    // as this screen is part of AppStack which requires a user.
-    return (
-      <View style={styles.container}>
-        <Text>Loading user data or not logged in...</Text>
-      </View>
-    );
-  }
+  const handleEditField = (field, value) => {
+    setEditField(field);
+    setEditValue(value);
+    setEditDialogVisible(true);
+  };
+
+  const saveField = () => {
+    setUserDetails(prev => ({
+      ...prev,
+      [editField]: editValue
+    }));
+    setEditDialogVisible(false);
+  };
+
+  const handleSignOut = () => {
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Auth' }],
+    });
+  };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <Card style={styles.card}>
+    <ScrollView style={styles.container}>
+      <Surface style={styles.headerContainer}>
+        <View style={styles.headerBackground}>
+          <View style={[styles.gradientOverlay, { backgroundColor: theme.colors.primary }]} />
+        </View>
+        
+        <View style={styles.profileHeader}>
+          <View style={styles.profileImageContainer}>
+            {loading ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+              </View>
+            ) : (
+              <TouchableOpacity onPress={pickImage} style={styles.avatarContainer}>
+                <Avatar.Image 
+                  size={120} 
+                  source={profileImage ? { uri: profileImage } : require('../assets/avatar.png')} 
+                  style={styles.avatar}
+                />
+                <View style={styles.editIconContainer}>
+                  <MaterialCommunityIcons name="camera" size={20} color="white" />
+                </View>
+              </TouchableOpacity>
+            )}
+          </View>
+          
+          <Title style={styles.userName}>{userDetails.name}</Title>
+          <Caption style={styles.userRole}>{userDetails.role}</Caption>
+          
+          <View style={styles.badgeContainer}>
+            <View style={styles.badge}>
+              <MaterialCommunityIcons name="shield-check" size={16} color="#4CAF50" />
+              <Text style={styles.badgeText}>{userDetails.verificationStatus}</Text>
+            </View>
+          </View>
+          
+          <View style={styles.statsContainer}>
+            {userDetails.role === 'Reporter' && (
+              <View style={styles.statsItem}>
+                <Text style={styles.statsNumber}>{userDetails.reportsSubmitted}</Text>
+                <Caption style={styles.statsLabel}>Reports</Caption>
+              </View>
+            )}
+            <View style={styles.statsVerticalDivider} />
+            <View style={styles.statsItem}>
+              <Text style={styles.statsNumber}>{userDetails.joinDate}</Text>
+              <Caption style={styles.statsLabel}>Joined</Caption>
+            </View>
+          </View>
+          
+          <View style={styles.actionsContainer}>
+            <Button 
+              icon="account-edit" 
+              mode="outlined" 
+              onPress={() => setEditMode(!editMode)}
+              style={[styles.actionButton, { borderColor: theme.colors.primary }]}
+            >
+              {editMode ? "Done Editing" : "Edit Profile"}
+            </Button>
+            
+            <Button 
+              icon="camera" 
+              mode="outlined" 
+              onPress={handleCameraLaunch}
+              style={[styles.actionButton, { borderColor: theme.colors.primary }]}
+            >
+              Take Photo
+            </Button>
+          </View>
+        </View>
+      </Surface>
+
+      <Card style={styles.infoCard}>
+        <Card.Title 
+          title="Personal Information" 
+          left={props => <MaterialCommunityIcons {...props} name="account-details" size={24} color={theme.colors.primary} />}
+        />
         <Card.Content>
-          <Title style={{ color: theme.colors.primary }}>{user.name}</Title>
-          <Paragraph>Email: {user.email}</Paragraph>
-          <Paragraph>Role: {user.role}</Paragraph>
-          { (user.role === 'User' && applicationStatus) && (
-            <Paragraph>Reporter Application Status: <Text style={{fontWeight: 'bold'}}>{applicationStatus}</Text></Paragraph>
-          )}
+          <List.Item
+            title="Full Name"
+            description={userDetails.name}
+            left={props => <List.Icon {...props} icon="account" />}
+            right={editMode ? props => (
+              <IconButton
+                {...props}
+                icon="pencil"
+                onPress={() => handleEditField('name', userDetails.name)}
+              />
+            ) : null}
+          />
+          <Divider />
+          
+          <List.Item
+            title="Email Address"
+            description={userDetails.email}
+            left={props => <List.Icon {...props} icon="email" />}
+            right={editMode ? props => (
+              <IconButton
+                {...props}
+                icon="pencil"
+                onPress={() => handleEditField('email', userDetails.email)}
+              />
+            ) : null}
+          />
+          <Divider />
+          
+          <List.Item
+            title="Phone Number"
+            description={userDetails.phone}
+            left={props => <List.Icon {...props} icon="phone" />}
+            right={editMode ? props => (
+              <IconButton
+                {...props}
+                icon="pencil"
+                onPress={() => handleEditField('phone', userDetails.phone)}
+              />
+            ) : null}
+          />
+          <Divider />
+          
+          <List.Item
+            title="Location"
+            description={userDetails.location}
+            left={props => <List.Icon {...props} icon="map-marker" />}
+            right={editMode ? props => (
+              <IconButton
+                {...props}
+                icon="pencil"
+                onPress={() => handleEditField('location', userDetails.location)}
+              />
+            ) : null}
+          />
         </Card.Content>
       </Card>
 
-      {isEditing ? (
-        <Card style={styles.card}>
+      {userDetails.role === 'Reporter' && (
+        <Card style={styles.infoCard}>
+          <Card.Title 
+            title="Reporting Activity" 
+            left={props => <MaterialCommunityIcons {...props} name="chart-line" size={24} color={theme.colors.primary} />}
+          />
           <Card.Content>
-            <Title>Edit Profile</Title>
-            <TextInput
-              label="Full Name"
-              value={name}
-              onChangeText={setName}
-              style={styles.input}
-              error={!!errors.name}
-              theme={{ colors: { primary: theme.colors.primary } }}
-            />
-            {errors.name && <HelperText type="error" visible={!!errors.name}>{errors.name}</HelperText>}
-            <TextInput
-              label="Email (Cannot be changed)"
-              value={email}
-              editable={false}
-              style={[styles.input, { backgroundColor: theme.colors.disabled || '#e0e0e0' }]}
-              theme={{ colors: { primary: theme.colors.primary } }}
-            />
-            <Button mode="contained" onPress={handleSaveChanges} style={styles.button}>Save Changes</Button>
-            <Button mode="outlined" onPress={() => setIsEditing(false)} style={styles.button}>Cancel</Button>
+            <View style={styles.activityContainer}>
+              <View style={styles.activityItem}>
+                <Text style={styles.activityNumber}>12</Text>
+                <Caption>Total</Caption>
+              </View>
+              <View style={styles.activityItem}>
+                <Text style={styles.activityNumber}>8</Text>
+                <Caption>Approved</Caption>
+              </View>
+              <View style={styles.activityItem}>
+                <Text style={styles.activityNumber}>3</Text>
+                <Caption>Pending</Caption>
+              </View>
+              <View style={styles.activityItem}>
+                <Text style={styles.activityNumber}>1</Text>
+                <Caption>Rejected</Caption>
+              </View>
+            </View>
+            <Button 
+              mode="outlined"
+              onPress={() => navigation.navigate('Reports')}
+              style={styles.viewReportsButton}
+            >
+              View My Reports
+            </Button>
           </Card.Content>
         </Card>
-      ) : (
-        <Button icon="pencil" mode="elevated" onPress={() => setIsEditing(true)} style={styles.actionButton}>
-          Edit Profile
-        </Button>
       )}
 
-      <Divider style={styles.divider} />
-
-      {user.role === 'User' && !applicationStatus && (
-        <Button 
-          icon="account-plus-outline" 
-          mode="elevated" 
-          onPress={() => navigation.navigate('ApplyReporter')} 
-          style={styles.actionButton}
-        >
-          Apply for Reporter Role
-        </Button>
-      )}
-      
-      {user.role === 'User' && applicationStatus && applicationStatus !== 'Approved' && (
-         <Button 
-          icon="file-document-edit-outline" 
-          mode="elevated" 
-          onPress={() => navigation.navigate('ApplicationStatus')} 
-          style={styles.actionButton}
-        >
-          View Application Status
-        </Button>
+      {userDetails.role === 'Admin' && (
+        <Card style={styles.infoCard}>
+          <Card.Title 
+            title="Admin Controls" 
+            left={props => <MaterialCommunityIcons {...props} name="shield-account" size={24} color={theme.colors.primary} />}
+          />
+          <Card.Content>
+            <Button 
+              mode="contained"
+              onPress={() => navigation.navigate('Admin')}
+              style={[styles.adminButton, { backgroundColor: theme.colors.primary }]}
+              icon="view-dashboard"
+            >
+              Admin Dashboard
+            </Button>
+          </Card.Content>
+        </Card>
       )}
 
+      <Card style={styles.infoCard}>
+        <Card.Title 
+          title="Account Settings" 
+          left={props => <MaterialCommunityIcons {...props} name="cog" size={24} color={theme.colors.primary} />}
+        />
+        <Card.Content>
+          <TouchableOpacity 
+            style={styles.settingsItem}
+            onPress={() => navigation.navigate('ChangePassword')}
+          >
+            <MaterialCommunityIcons name="lock-reset" size={24} color={theme.colors.text} />
+            <Text style={styles.settingsText}>Change Password</Text>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.disabled} />
+          </TouchableOpacity>
+          <Divider />
+          
+          <TouchableOpacity 
+            style={styles.settingsItem}
+            onPress={() => navigation.navigate('Notifications')}
+          >
+            <MaterialCommunityIcons name="bell-outline" size={24} color={theme.colors.text} />
+            <Text style={styles.settingsText}>Notification Settings</Text>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.disabled} />
+          </TouchableOpacity>
+          <Divider />
+          
+          <TouchableOpacity 
+            style={styles.settingsItem}
+            onPress={() => navigation.navigate('Privacy')}
+          >
+            <MaterialCommunityIcons name="shield-lock-outline" size={24} color={theme.colors.text} />
+            <Text style={styles.settingsText}>Privacy Settings</Text>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.disabled} />
+          </TouchableOpacity>
+        </Card.Content>
+      </Card>
 
-      <Button 
-        icon="delete-outline" 
-        mode="elevated" 
-        onPress={() => navigation.navigate('DeleteAccount')} 
-        style={[styles.actionButton, { backgroundColor: theme.colors.error }]}
-        labelStyle={{color: theme.colors.surface}}
+      <TouchableOpacity 
+        style={[styles.logoutButton, { borderColor: theme.colors.error }]}
+        onPress={() => {
+          Alert.alert(
+            "Sign Out",
+            "Are you sure you want to sign out?",
+            [
+              {
+                text: "Cancel",
+                style: "cancel"
+              },
+              { 
+                text: "Sign Out", 
+                onPress: () => logout(),  // Use logout instead of signOut
+                style: "destructive"
+              }
+            ]
+          );
+        }}
       >
-        Delete Account
-      </Button>
+        <MaterialCommunityIcons name="logout" size={20} color={theme.colors.error} />
+        <Text style={[styles.logoutText, { color: theme.colors.error }]}>Sign Out</Text>
+      </TouchableOpacity>
 
-      <Divider style={styles.divider} />
+      <View style={styles.footer}>
+        <Text style={styles.appVersion}>TremorAid v1.0.0</Text>
+      </View>
 
-      <Button icon="logout" mode="contained" onPress={handleLogout} style={[styles.actionButton, styles.logoutButton]}>
-        Logout
-      </Button>
+      <Portal>
+        <Dialog visible={editDialogVisible} onDismiss={() => setEditDialogVisible(false)}>
+          <Dialog.Title>Edit {editField}</Dialog.Title>
+          <Dialog.Content>
+            <TextInput
+              mode="outlined"
+              label={`Enter new ${editField}`}
+              value={editValue}
+              onChangeText={setEditValue}
+              style={styles.dialogInput}
+            />
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setEditDialogVisible(false)}>Cancel</Button>
+            <Button onPress={saveField}>Save</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </ScrollView>
   );
 };
@@ -155,32 +412,183 @@ const ProfileScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 10,
+    backgroundColor: '#f5f5f5',
   },
-  card: {
-    marginVertical: 10,
-    borderRadius: 8,
+  headerContainer: {
+    elevation: 4,
+    marginBottom: 16,
+    backgroundColor: 'white',
   },
-  input: {
-    marginBottom: 10,
-    backgroundColor: 'transparent',
+  headerBackground: {
+    height: 120,
+    position: 'relative',
   },
-  button: {
-    marginTop: 10,
-    borderRadius: 25,
+  gradientOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.8,
+  },
+  profileHeader: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+  },
+  profileImageContainer: {
+    marginTop: -60,
+    marginBottom: 16,
+    position: 'relative',
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  avatar: {
+    backgroundColor: 'white',
+    borderWidth: 4,
+    borderColor: 'white',
+  },
+  editIconContainer: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#6200ee',
+    borderRadius: 20,
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: 'white',
+  },
+  loadingContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#e1e1e1',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 4,
+    borderColor: 'white',
+  },
+  userName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  userRole: {
+    fontSize: 14,
+    marginTop: -4,
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    marginTop: 8,
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 16,
+    marginHorizontal: 4,
+  },
+  badgeText: {
+    color: '#4CAF50',
+    fontWeight: '500',
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    marginTop: 16,
+    paddingVertical: 8,
+  },
+  statsItem: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  statsNumber: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  statsLabel: {
+    fontSize: 12,
+  },
+  statsVerticalDivider: {
+    width: 1,
+    backgroundColor: '#e1e1e1',
+    marginHorizontal: 8,
+  },
+  actionsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 16,
   },
   actionButton: {
-    marginVertical: 8,
-    paddingVertical: 6,
-    borderRadius: 25,
+    marginHorizontal: 8,
+  },
+  infoCard: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    elevation: 2,
+  },
+  activityContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  activityItem: {
+    alignItems: 'center',
+  },
+  activityNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#6200ee',
+  },
+  viewReportsButton: {
+    marginTop: 8,
+  },
+  adminButton: {
+    marginVertical: 4,
+  },
+  settingsItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  settingsText: {
+    flex: 1,
+    marginLeft: 16,
+    fontSize: 16,
   },
   logoutButton: {
-    backgroundColor: '#6c757d' // A neutral dark color for logout
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 16,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderRadius: 4,
   },
-  divider: {
-    marginVertical: 15,
-    height: 1,
-  }
+  logoutText: {
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  footer: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  appVersion: {
+    color: '#9e9e9e',
+    fontSize: 12,
+  },
+  dialogInput: {
+    marginVertical: 8,
+  },
 });
 
 export default ProfileScreen;

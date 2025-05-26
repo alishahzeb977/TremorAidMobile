@@ -24,6 +24,9 @@
     },
     "web": {
       "favicon": "./assets/logo-tremorAid.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }

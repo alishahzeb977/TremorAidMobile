@@ -1320,28 +1320,7 @@ const MapScreen = () => {
             open={isFabOpen}
             icon={drawingMode || routeDrawingMode ? 'close' : 'pencil'} 
             actions={[
-              {
-                icon: 'shield-check',
-                label: 'Safe Zone',
-                onPress: () => {
-                  console.log('Starting safe zone drawing');
-                  setDrawingMode('safe');
-                  setRouteDrawingMode(false);
-                  setIsFabOpen(false);
-                },
-                color: '#4CAF50',
-              },
-              {
-                icon: 'alert',
-                label: 'Danger Zone',
-                onPress: () => {
-                  console.log('Starting danger zone drawing');
-                  setDrawingMode('danger');
-                  setRouteDrawingMode(false);
-                  setIsFabOpen(false);
-                },
-                color: '#FF5252',
-              },
+              
               {
                 icon: 'routes',
                 label: 'Evacuation Route',

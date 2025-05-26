@@ -4,7 +4,7 @@ import { useState, createContext, useContext, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Provider as PaperProvider, DefaultTheme, Appbar } from 'react-native-paper';
+import { Provider as PaperProvider, DefaultTheme, Appbar, Button } from 'react-native-paper';
 import { Alert, View, Text } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
@@ -46,6 +46,14 @@ import ResourceRequestDetailsScreen from './screens/ResourceRequestDetailsScreen
 import ResourceRequestScreen from './screens/ResourceRequestScreen';
 import EditResourceRequestScreen from './screens/EditResourceRequestScreen';
 import EditRoute from './screens/EditRoute';
+
+// --- Module 6 Admin Screens ---
+
+// These will be replaced with actual imports once you create the files
+ import AdminDashboardScreen from './screens/Admin/AdminDashboardScreen';
+// import ReviewApplicationsScreen from './screens/Admin/ReviewApplicationsScreen';
+// import ManageReassessmentsScreen from './screens/Admin/ManageReassessmentsScreen';
+import UserDetailsScreen from './screens/Admin/UserDetailsScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -338,6 +346,51 @@ const ReportStack = () => (
   </Stack.Navigator>
 );
 
+// Admin Dashboard Stack
+const AdminDashboardStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: 'Admin Dashboard' }} />
+    <Stack.Screen name="ReviewApplications" component={ReviewApplicationsScreen} options={{ title: 'Review Reporter Applications' }} />
+    <Stack.Screen name="ManageReassessments" component={ManageReassessmentsScreen} options={{ title: 'Manage Reassessment Requests' }} />
+    <Stack.Screen name="UserDetailsScreen" component={UserDetailsScreen} options={{ title: 'User Details' }} />
+  </Stack.Navigator>
+);
+
+const ReviewApplicationsScreen = () => (
+  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+    <Text>Review Reporter Applications Screen</Text>
+    <Text>Implementation coming soon...</Text>
+  </View>
+);
+
+const ManageReassessmentsScreen = () => (
+  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+    <Text>Manage Reassessment Requests Screen</Text>
+    <Text>Implementation coming soon...</Text>
+  </View>
+);
+
+// Resource Requests Stack
+const ResourceRequestsStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="ResourceRequests" component={ResourceRequestScreen} options={{ title: 'Resource Requests' }} />
+    <Stack.Screen name="HandleResourceRequest" component={HandleResourceRequestScreen} options={{ title: 'Handle Request' }} />
+    <Stack.Screen name="ResourceRequestDetails" component={ResourceRequestDetailsScreen} options={{ title: 'Request Details' }} />
+    <Stack.Screen name="EditResourceRequest" component={EditResourceRequestScreen} options={{ title: 'Edit Request' }} />
+    <Stack.Screen name="EditRoute" component={EditRoute} options={{ title: 'Edit Evacuation Route' }} />
+  </Stack.Navigator>
+);
+
 const TremorAidHeader = () => {
   return (
     <Appbar.Header style={{ backgroundColor: theme.colors.primary, elevation: 4 }}>
@@ -346,46 +399,67 @@ const TremorAidHeader = () => {
   );
 };
 
-const AppTabs = () => (
-  <View style={{ flex: 1 }}>
-    <TremorAidHeader />
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
-          if (route.name === 'Home') iconName = focused ? 'home-analytics' : 'home-outline';
-          else if (route.name === 'Reports') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
-          else if (route.name === 'Map') iconName = focused ? 'map-marker-radius' : 'map-marker-radius-outline';
-          else if (route.name === 'Probability') iconName = focused ? 'pulse' : 'pulse';
-          else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
-          return <MaterialCommunityIcons name={iconName} size={focused ? size + 4 : size} color={color} />;
-        },
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: 'gray',
-        headerShown: false,
-        tabBarStyle: { 
-          backgroundColor: theme.colors.surface, 
-          borderTopColor: theme.colors.placeholder, 
-          borderTopWidth: 0.5,
-          height: 60, // Make the tab bar larger
-          paddingBottom: 8, 
-          paddingTop: 5
-        },
-        tabBarLabelStyle: { 
-          paddingBottom: 5, 
-          fontSize: 12,
-          fontWeight: '500'
-        },
-      })}
-    >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Reports" component={ReportStack} />
-      <Tab.Screen name="Map" component={MapScreen} />
-      <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />
-      <Tab.Screen name="Profile" component={ProfileStack} />
-    </Tab.Navigator>
-  </View>
-);
+const AppTabs = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'Admin';
+  
+  return (
+    <View style={{ flex: 1 }}>
+      <TremorAidHeader />
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          tabBarIcon: ({ focused, color, size }) => {
+            let iconName;
+            if (route.name === 'Home') iconName = focused ? 'home-analytics' : 'home-outline';
+            else if (route.name === 'Reports') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
+            else if (route.name === 'Map') iconName = focused ? 'map-marker-radius' : 'map-marker-radius-outline';
+            else if (route.name === 'Probability') iconName = focused ? 'pulse' : 'pulse';
+            else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
+            else if (route.name === 'Admin') iconName = focused ? 'shield-account' : 'shield-account-outline';
+            else if (route.name === 'Requests') iconName = focused ? 'truck-delivery' : 'truck-delivery-outline';
+            return <MaterialCommunityIcons name={iconName} size={focused ? size + 4 : size} color={color} />;
+          },
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: 'gray',
+          headerShown: false,
+          tabBarStyle: { 
+            backgroundColor: theme.colors.surface, 
+            borderTopColor: theme.colors.placeholder, 
+            borderTopWidth: 0.5,
+            height: 60,
+            paddingBottom: 8, 
+            paddingTop: 5
+          },
+          tabBarLabelStyle: { 
+            paddingBottom: 5, 
+            fontSize: 12,
+            fontWeight: '500'
+          },
+        })}
+      >
+        {isAdmin ? (
+          // Admin Tabs
+          <>
+            <Tab.Screen name="Admin" component={AdminDashboardStack} />
+            <Tab.Screen name="Requests" component={ResourceRequestScreen} />
+            <Tab.Screen name="Map" component={MapScreen} />
+            <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />
+            <Tab.Screen name="Profile" component={ProfileStack} />
+          </>
+        ) : (
+          // Regular User Tabs
+          <>
+            <Tab.Screen name="Home" component={HomeScreen} />
+            <Tab.Screen name="Reports" component={ReportStack} />
+            <Tab.Screen name="Map" component={MapScreen} />
+            <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />
+            <Tab.Screen name="Profile" component={ProfileStack} />
+          </>
+        )}
+      </Tab.Navigator>
+    </View>
+  );
+};
 
 export default function App() { 
   return ( <PaperProvider theme={theme}><AuthProvider><NavigationContainer><RootNavigator /></NavigationContainer></AuthProvider></PaperProvider> );
