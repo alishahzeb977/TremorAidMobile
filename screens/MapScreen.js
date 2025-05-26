@@ -855,105 +855,114 @@ const MapScreen = () => {
           <Modal 
             visible={legendVisible} 
             onDismiss={() => setLegendVisible(false)} 
-            contentContainerStyle={styles.modalContent}>
-
-            
-            
-            <Card>
-              <Card.Title title="Map Legend" />
-              <Card.Content>
-                <List.Section title="Aftershock Probability">
-                  <List.Item
-                    title="High Probability"
-                    description="85% or higher chance of aftershocks"
-                    left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,0,0,0.8)'}]} />}
-                  />
-                  <List.Item
-                    title="Moderate Probability"
-                    description="50-85% chance of aftershocks"
-                    left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,165,0,0.8)'}]} />}
-                  />
-                  <List.Item
-                    title="Low Probability"
-                    description="Below 50% chance of aftershocks"
-                    left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,255,0,0.8)'}]} />}
-                  />
-                </List.Section>
+            contentContainerStyle={{
+              backgroundColor: 'white',
+              margin: 20,
+              padding: 0,
+              borderRadius: 8,
+               // Limit height to 80% of screen
+                      alignSelf: 'center',
+                      width: '90%'
+                    }}
+                    >
                 
-                <Divider style={styles.legendDivider} />
-                
-                <List.Section title="Resource Types">
-                  <List.Item
-                    title="Shelter"
-                    description="Evacuation and temporary housing"
-                    left={props => (
-                      <View style={[styles.legendMarker, {backgroundColor: '#4CAF50'}]}>
-                        <MaterialCommunityIcons name="home-roof" size={16} color="white" />
-                      </View>
-                    )}
-                  />
-                  <List.Item
-                    title="Distribution Point"
-                    description="Food, water, and supplies"
-                    left={props => (
-                      <View style={[styles.legendMarker, {backgroundColor: '#2196F3'}]}>
-                        <MaterialCommunityIcons name="package-variant" size={16} color="white" />
-                      </View>
-                    )}
-                  />
-                  <List.Item
-                    title="Medical Team"
-                    description="Healthcare and emergency services"
-                    left={props => (
-                      <View style={[styles.legendMarker, {backgroundColor: '#9C27B0'}]}>
-                        <MaterialCommunityIcons name="medical-bag" size={16} color="white" />
-                      </View>
-                    )}
-                  />
-                </List.Section>
-                
-                <Divider style={styles.legendDivider} />
-                
-                <List.Section title="Evacuation Routes">
-                  <List.Item
-                    title="Open Route"
-                    description="Safe to travel"
-                    left={props => <View style={[styles.legendLine, {backgroundColor: '#4CAF50'}]} />}
-                  />
-                  <List.Item
-                    title="Partially Blocked"
-                    description="Some obstacles, proceed with caution"
-                    left={props => <View style={[styles.legendLine, {backgroundColor: '#FF9800'}]} />}
-                  />
-                  <List.Item
-                    title="Closed Route"
-                    description="Impassable, do not use"
-                    left={props => <View style={[styles.legendLine, {backgroundColor: '#F44336'}]} />}
-                  />
-                </List.Section>
-                
-                <Divider style={styles.legendDivider} />
-                
-                <List.Section title="Zones">
-                  <List.Item
-                    title="Safe Zone"
-                    description="User-marked safe areas"
-                    left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(76,175,80,0.8)'}]} />}
-                  />
-                  <List.Item
-                    title="Danger Zone"
-                    description="User-marked danger areas"
-                    left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,82,82,0.8)'}]} />}
-                  />
-                </List.Section>
-              </Card.Content>
-              <Card.Actions>
-                <Button onPress={() => setLegendVisible(false)}>Close</Button>
-              </Card.Actions>
-            </Card>
-          </Modal>
-          
-          {/* Evacuation Route Details Modal */}
+                    <Card style={{ maxHeight: '100%' }}>
+                      <Card.Title title="Map Legend" />
+                      <Card.Content style={{ maxHeight: '75%' }}>
+                      <ScrollView style={{ flexGrow: 1 }}>
+                        <List.Section title="Aftershock Probability">
+                        <List.Item
+                          title="High Probability"
+                          description="85% or higher chance of aftershocks"
+                          left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,0,0,0.8)'}]} />}
+                        />
+                        <List.Item
+                          title="Moderate Probability"
+                          description="50-85% chance of aftershocks"
+                          left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,165,0,0.8)'}]} />}
+                        />
+                        <List.Item
+                          title="Low Probability"
+                          description="Below 50% chance of aftershocks"
+                          left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,255,0,0.8)'}]} />}
+                        />
+                        </List.Section>
+                        
+                        <Divider style={styles.legendDivider} />
+                        
+                        <List.Section title="Resource Types">
+                        <List.Item
+                          title="Shelter"
+                          description="Evacuation and temporary housing"
+                          left={props => (
+                          <View style={[styles.legendMarker, {backgroundColor: '#4CAF50'}]}>
+                            <MaterialCommunityIcons name="home-roof" size={16} color="white" />
+                          </View>
+                          )}
+                        />
+                        <List.Item
+                          title="Distribution Point"
+                          description="Food, water, and supplies"
+                          left={props => (
+                          <View style={[styles.legendMarker, {backgroundColor: '#2196F3'}]}>
+                            <MaterialCommunityIcons name="package-variant" size={16} color="white" />
+                          </View>
+                          )}
+                        />
+                        <List.Item
+                          title="Medical Team"
+                          description="Healthcare and emergency services"
+                          left={props => (
+                          <View style={[styles.legendMarker, {backgroundColor: '#9C27B0'}]}>
+                            <MaterialCommunityIcons name="medical-bag" size={16} color="white" />
+                          </View>
+                          )}
+                        />
+                        </List.Section>
+                        
+                        <Divider style={styles.legendDivider} />
+                        
+                        <List.Section title="Evacuation Routes">
+                        <List.Item
+                          title="Open Route"
+                          description="Safe to travel"
+                          left={props => <View style={[styles.legendLine, {backgroundColor: '#4CAF50'}]} />}
+                        />
+                        <List.Item
+                          title="Partially Blocked"
+                          description="Some obstacles, proceed with caution"
+                          left={props => <View style={[styles.legendLine, {backgroundColor: '#FF9800'}]} />}
+                        />
+                        <List.Item
+                          title="Closed Route"
+                          description="Impassable, do not use"
+                          left={props => <View style={[styles.legendLine, {backgroundColor: '#F44336'}]} />}
+                        />
+                        </List.Section>
+                        
+                        <Divider style={styles.legendDivider} />
+                        
+                        <List.Section title="Zones">
+                        <List.Item
+                          title="Safe Zone"
+                          description="User-marked safe areas"
+                          left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(76,175,80,0.8)'}]} />}
+                        />
+                        <List.Item
+                          title="Danger Zone"
+                          description="User-marked danger areas"
+                          left={props => <View style={[styles.legendColor, {backgroundColor: 'rgba(255,82,82,0.8)'}]} />}
+                        />
+                        </List.Section>
+                      </ScrollView>
+                      </Card.Content>
+                      <Card.Actions>
+                      <Button mode="contained" buttonColor={theme.colors.primary} onPress={() => setLegendVisible(false)}>Close</Button>
+                      </Card.Actions>
+                    </Card>
+                    </Modal>
+                    
+                    {/* Evacuation Route Details Modal */}
           <Modal visible={routeDetailsModalVisible} onDismiss={() => setRouteDetailsModalVisible(false)} contentContainerStyle={styles.resourceModalContent}>
             {selectedRoute && (
               <Card>

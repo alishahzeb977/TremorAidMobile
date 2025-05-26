@@ -495,12 +495,12 @@ const ResourceRequestScreen = () => {
           ))}
         </ScrollView>
         
-        <FAB
+        {/* <FAB
           style={styles.fab}
           icon="filter-variant"
           label="Filter"
           onPress={() => alert('Filter feature not implemented yet')}
-        />
+        /> */}
       </View>
     );
   }
