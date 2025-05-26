@@ -55,6 +55,11 @@ import EditRoute from './screens/EditRoute';
 // import ManageReassessmentsScreen from './screens/Admin/ManageReassessmentsScreen';
 import UserDetailsScreen from './screens/Admin/UserDetailsScreen';
 
+// --- Additional Profile Screens ---
+import ChangePassword from './screens/ChangePassword';
+import Notifications from './screens/Notifications';
+import Privacy from './screens/Privacy';
+
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 const AuthContext = createContext();
@@ -320,7 +325,19 @@ const AuthStack = () => (
     <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
   </Stack.Navigator> 
 );
-const ProfileStack = () => ( <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: theme.colors.primary }, headerTintColor: '#fff' }}><Stack.Screen name="UserProfile" component={ProfileScreen} options={{ title: 'Profile' }} /><Stack.Screen name="ApplyReporter" component={ApplyReporterScreen} options={{ title: 'Apply for Reporter' }} /><Stack.Screen name="ApplicationStatus" component={ApplicationStatusScreen} options={{ title: 'Application Status' }} /><Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Delete Account' }} /></Stack.Navigator> );
+const ProfileStack = () => (
+  <Stack.Navigator
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff'
+    }}
+  >
+    <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
+    <Stack.Screen name="ChangePassword" component={ChangePassword} options={{ title: 'Change Password' }} />
+    <Stack.Screen name="Notifications" component={Notifications} options={{ title: 'Notifications' }} />
+    <Stack.Screen name="Privacy" component={Privacy} options={{ title: 'Privacy Settings' }} />
+  </Stack.Navigator>
+);
 
 const ReportStack = () => (
   <Stack.Navigator 
@@ -342,7 +359,7 @@ const ReportStack = () => (
     {/* Common/Module 2 Screens */}
     <Stack.Screen name="MyDrafts" component={DraftReportsScreen} options={{ title: 'My Draft Reports' }} /> 
     <Stack.Screen name="MySubmissions" component={SubmissionHistoryScreen} options={{ title: 'My Submission History (All)' }} />
-    <Stack.Screen name="OldDamageReportForm" component={DamageReportFormScreen} options={{ title: 'Old Damage Form (M2)' }} /> 
+    <Stack.Screen name="OldDamageReportForm" component={DamageReportFormScreen} options={{ title: 'Old Damage Form (M2)' }} />
   </Stack.Navigator>
 );
 

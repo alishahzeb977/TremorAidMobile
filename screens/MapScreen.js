@@ -1332,28 +1332,28 @@ const MapScreen = () => {
             color= {theme.colors.primary}
             
             actions={[
-              {
-                icon: 'shield-check',
-                label: 'Safe Zone',
-                onPress: () => {
-                  console.log('Starting safe zone drawing');
-                  setDrawingMode('safe');
-                  setRouteDrawingMode(false);
-                  setIsFabOpen(false);
-                },
-                color: '#4CAF50',
-              },
-              {
-                icon: 'alert',
-                label: 'Danger Zone',
-                onPress: () => {
-                  console.log('Starting danger zone drawing');
-                  setDrawingMode('danger');
-                  setRouteDrawingMode(false);
-                  setIsFabOpen(false);
-                },
-                color: '#FF5252',
-              },
+              // {
+              //   icon: 'shield-check',
+              //   label: 'Safe Zone',
+              //   onPress: () => {
+              //     console.log('Starting safe zone drawing');
+              //     setDrawingMode('safe');
+              //     setRouteDrawingMode(false);
+              //     setIsFabOpen(false);
+              //   },
+              //   color: '#4CAF50',
+              // },
+              // {
+              //   icon: 'alert',
+              //   label: 'Danger Zone',
+              //   onPress: () => {
+              //     console.log('Starting danger zone drawing');
+              //     setDrawingMode('danger');
+              //     setRouteDrawingMode(false);
+              //     setIsFabOpen(false);
+              //   },
+              //   color: '#FF5252',
+              // },
               {
                 icon: 'routes',
                 style: { 
@@ -1385,7 +1385,7 @@ const MapScreen = () => {
                 if (routeCoordinates.length >= 2) {
                   saveRoute();
                 } else {
-                  cancelRouteDrawing();
+                  cancelDrawing();
                 }
               } else {
                 setIsFabOpen(open);
@@ -1425,8 +1425,8 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     margin: 10,
-    right: 300,
-    top: 300, // Moved up to avoid tab bar
+    left: 300,
+    top: 450, // Moved up to avoid tab bar
     //zIndex: 999, // Ensure button stays on top
     //color: 'transparent',
     backgroundColor: 'transparent',
