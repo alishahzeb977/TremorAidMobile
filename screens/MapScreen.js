@@ -811,7 +811,7 @@ const MapScreen = () => {
           >
             <Menu.Item
               title="Aftershocks"
-              leadingIcon={showAftershocks ? 'check-box-outline' : 'checkbox-blank-outline'}
+              leadingIcon={showAftershocks ? 'checkbox-marked' : 'checkbox-blank-outline'}
               onPress={() => {
                 setShowAftershocks(!showAftershocks);
                 setLayersMenuVisible(false);
@@ -819,7 +819,7 @@ const MapScreen = () => {
             />
             <Menu.Item
               title="Shelters"
-              leadingIcon={showShelters ? 'check-box-outline' : 'checkbox-blank-outline'}
+              leadingIcon={showShelters ? 'checkbox-marked' : 'checkbox-blank-outline'}
               onPress={() => {
                 setShowShelters(!showShelters);
                 setLayersMenuVisible(false);
@@ -827,7 +827,7 @@ const MapScreen = () => {
             />
             <Menu.Item
               title="Distribution"
-              leadingIcon={showDistribution ? 'check-box-outline' : 'checkbox-blank-outline'}
+              leadingIcon={showDistribution ? 'checkbox-marked' : 'checkbox-blank-outline'}
               onPress={() => {
                 setShowDistribution(!showDistribution);
                 setLayersMenuVisible(false);
@@ -835,7 +835,7 @@ const MapScreen = () => {
             />
             <Menu.Item
               title="Medical Teams"
-              leadingIcon={showMedical ? 'check-box-outline' : 'checkbox-blank-outline'}
+              leadingIcon={showMedical ? 'checkbox-marked' : 'checkbox-blank-outline'}
               onPress={() => {
                 setShowMedical(!showMedical);
                 setLayersMenuVisible(false);
@@ -843,7 +843,7 @@ const MapScreen = () => {
             />
             <Menu.Item
               title="Evacuation Routes"
-              leadingIcon={showEvacuationRoutes ? 'check-box-outline' : 'checkbox-blank-outline'}
+              leadingIcon={showEvacuationRoutes ? 'checkbox-marked' : 'checkbox-blank-outline'}
               onPress={() => {
                 setShowEvacuationRoutes(!showEvacuationRoutes);
                 setLayersMenuVisible(false);
