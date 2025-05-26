@@ -7,7 +7,8 @@ import {
   Platform, 
   ImageBackground, 
   StatusBar,
-  Dimensions 
+  Dimensions, 
+  Image
 } from 'react-native';
 import { TextInput, Button, Text, useTheme, HelperText, Surface } from 'react-native-paper';
 import { Picker } from '@react-native-picker/picker';
@@ -60,7 +61,7 @@ const LoginScreen = ({ navigation }) => {
 
   return (
     <ImageBackground
-      source={require('../assets/background.jpg')} // Add a subtle background image
+      source={require('../assets/BG.jpg')} // Add a subtle background image
       style={styles.backgroundImage}
     >
       <LinearGradient
@@ -74,7 +75,11 @@ const LoginScreen = ({ navigation }) => {
         >
           <ScrollView contentContainerStyle={styles.scrollContainer}>
             <View style={styles.logoContainer}>
-              <Icon name="shield-check" size={80} color={theme.colors.primary} />
+              <Image
+                source={require('../assets/logo-tremorAid.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
               <Text style={styles.logoText}>TremorAid</Text>
             </View>
             
@@ -194,6 +199,15 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: 'white',
     marginTop: 10,
+  },
+  logoImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 40, // This makes the image circular (half of width/height)
+    marginBottom: 5,
+    borderWidth: 2, // Optional: adds a border around the circular image
+    borderColor: 'transparent', // Optional: sets the border color
+    overflow: 'hidden', // Ensures the image stays within the circular boundary
   },
   formContainer: {
     width: width > 400 ? 380 : width * 0.9,

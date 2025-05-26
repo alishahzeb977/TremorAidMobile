@@ -457,7 +457,7 @@ const AppTabs = () => {
         {isAdmin ? (
           // Admin Tabs
           <>
-            <Tab.Screen name="Admin" component={AdminDashboardStack} />
+            <Tab.Screen name="Home" component={AdminDashboardStack} />
             <Tab.Screen name="Requests" component={ResourceRequestScreen} />
             <Tab.Screen name="Map" component={MapScreen} />
             <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />

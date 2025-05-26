@@ -53,7 +53,7 @@ const HomeScreen = ({ navigation }) => {
             color={theme.colors.primary} 
             style={{ alignSelf: 'center', marginBottom: 15 }} 
           />
-          <Title style={styles.cardTitle}>AI Building Assessment</Title>
+          <Title style={styles.cardTitle}>Damage Assessment</Title>
           <Paragraph style={styles.cardParagraph}>
             Submit images of a building to get an AI-powered damage assessment.
           </Paragraph>
@@ -66,7 +66,7 @@ const HomeScreen = ({ navigation }) => {
             buttonColor={theme.colors.primary}
             textColor={theme.colors.onPrimary}
           >
-            Submit for AI
+            Submit Building Images
           </Button>
         </Card.Content>
       </Card>
@@ -76,10 +76,10 @@ const HomeScreen = ({ navigation }) => {
            <MaterialCommunityIcons 
             name="file-document-edit-outline" 
             size={60} 
-            color={theme.colors.accent} 
+            color={theme.colors.primary} 
             style={{ alignSelf: 'center', marginBottom: 15 }} 
           />
-          <Title style={[styles.cardTitle, {color: theme.colors.accent}]}>Manual Earthquake Report</Title>
+          <Title style={[styles.cardTitle, {color: theme.colors.primary}]}>Disaster Report</Title>
           <Paragraph style={styles.cardParagraph}>
             Manually submit a detailed report about earthquake-related damage or observations.
           </Paragraph>
@@ -89,7 +89,7 @@ const HomeScreen = ({ navigation }) => {
             onPress={() => navigation.navigate('Reports', { screen: 'SubmitManualReport' })}
             style={styles.button}
             labelStyle={styles.buttonLabel}
-            buttonColor={theme.colors.accent}
+            buttonColor={theme.colors.primary}
             textColor={theme.colors.onPrimary} // Assuming accent is dark enough for white text
           >
             Submit Manual Report
