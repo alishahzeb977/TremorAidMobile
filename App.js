@@ -51,7 +51,7 @@ import EditRoute from './screens/EditRoute';
 
 // These will be replaced with actual imports once you create the files
  import AdminDashboardScreen from './screens/Admin/AdminDashboardScreen';
-// import ReviewApplicationsScreen from './screens/Admin/ReviewApplicationsScreen';
+import ReviewApplicationsScreen from './screens/Admin/ReviewApplicationsScreen';
 // import ManageReassessmentsScreen from './screens/Admin/ManageReassessmentsScreen';
 import UserDetailsScreen from './screens/Admin/UserDetailsScreen';
 
@@ -372,18 +372,12 @@ const AdminDashboardStack = () => (
     }}
   >
     <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: 'Admin Dashboard' }} />
-    <Stack.Screen name="ReviewApplications" component={ReviewApplicationsScreen} options={{ title: 'Review Reporter Applications' }} />
-    <Stack.Screen name="ManageReassessments" component={ManageReassessmentsScreen} options={{ title: 'Manage Reassessment Requests' }} />
-    <Stack.Screen name="UserDetailsScreen" component={UserDetailsScreen} options={{ title: 'User Details' }} />
+    <Stack.Screen name="ReviewApplicationsScreen" component={ReviewApplicationsScreen} options={{ title: 'Review Reporter Applications' }} />
+    <Stack.Screen name="UserDetails" component={UserDetailsScreen} options={{ title: 'User Details' }} />
   </Stack.Navigator>
 );
 
-const ReviewApplicationsScreen = () => (
-  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-    <Text>Review Reporter Applications Screen</Text>
-    <Text>Implementation coming soon...</Text>
-  </View>
-);
+
 
 const ManageReassessmentsScreen = () => (
   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>

@@ -195,29 +195,9 @@ const AdminDashboardScreen = ({ navigation }) => {
         <Card.Actions>
           <Button 
             mode="contained" 
-            onPress={() => navigation.navigate('ReviewApplications')}
+            onPress={() => navigation.navigate('ReviewApplicationsScreen')}
           >
             Manage Applications
-          </Button>
-        </Card.Actions>
-      </Card>
-      
-      <Card style={styles.card}>
-        <Card.Title 
-          title="AI Reassessment Requests" 
-          subtitle="Damage assessment review needed"
-          left={(props) => <MaterialCommunityIcons {...props} name="image-filter" size={30} color={theme.colors.primary} />}
-          right={(props) => <Badge {...props} style={{marginRight: 16}}>5</Badge>}
-        />
-        <Card.Content>
-          <Paragraph>Handle requests for AI damage reassessments.</Paragraph>
-        </Card.Content>
-        <Card.Actions>
-          <Button 
-            mode="contained" 
-            onPress={() => navigation.navigate('ManageReassessments')}
-          >
-            View Requests
           </Button>
         </Card.Actions>
       </Card>
