@@ -19,6 +19,7 @@ import ApplyReporterScreen from './screens/ApplyReporterScreen';
 import ApplicationStatusScreen from './screens/ApplicationStatusScreen';
 import DeleteAccountScreen from './screens/DeleteAccountScreen';
 import HomeScreen from './screens/HomeScreen'; // Import the new HomeScreen
+import ForgotPasswordScreen from './screens/ForgotPasswordScreen';
 
 // --- Module 2 & 4 Screens (Reports - Manual Focus) ---
 import DamageReportFormScreen from './screens/Reports/DamageReportFormScreen'; // M2 form, updated for earthquake focus
@@ -303,7 +304,14 @@ const PlaceholderScreen = ({ route }) => (
   </View> 
 );
 
-const AuthStack = () => ( <Stack.Navigator screenOptions={{ headerShown: false }}><Stack.Screen name="Welcome" component={WelcomeScreen} /><Stack.Screen name="Login" component={LoginScreen} /><Stack.Screen name="Register" component={RegisterScreen} /></Stack.Navigator> );
+const AuthStack = () => ( 
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="Welcome" component={WelcomeScreen} />
+    <Stack.Screen name="Login" component={LoginScreen} />
+    <Stack.Screen name="Register" component={RegisterScreen} />
+    <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+  </Stack.Navigator> 
+);
 const ProfileStack = () => ( <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: theme.colors.primary }, headerTintColor: '#fff' }}><Stack.Screen name="UserProfile" component={ProfileScreen} options={{ title: 'Profile' }} /><Stack.Screen name="ApplyReporter" component={ApplyReporterScreen} options={{ title: 'Apply for Reporter' }} /><Stack.Screen name="ApplicationStatus" component={ApplicationStatusScreen} options={{ title: 'Application Status' }} /><Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Delete Account' }} /></Stack.Navigator> );
 
 const ReportStack = () => (
