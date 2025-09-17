@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as Location from 'expo-location';
+import { getStatusBarHeight } from '../components/StatusBarComponent';
 
 // Define the static styles that don't depend on theme
 const baseStyles = StyleSheet.create({
@@ -14,6 +15,7 @@ const baseStyles = StyleSheet.create({
   },
   segmentedButtons: {
     margin: 16,
+    marginTop: 16,
   },
   formContainer: {
     flex: 1,
@@ -184,6 +186,7 @@ const baseStyles = StyleSheet.create({
   },
   accessDeniedCard: {
     margin: 16,
+    marginTop: 16,
   },
   accessDeniedTitle: {
     textAlign: 'center',
@@ -207,13 +210,17 @@ const ResourceRequestScreen = () => {
   const styles = {
     ...baseStyles,
     adminHeader: {
-      padding: 16,
-      backgroundColor: `${theme.colors.primary}10`,
-      borderBottomWidth: 1,
-      borderBottomColor: `${theme.colors.primary}30`,
+      paddingHorizontal: 16,
+      backgroundColor: theme.colors.primary,
+      height: 56 + getStatusBarHeight(),
+      paddingTop: getStatusBarHeight(),
+      justifyContent: 'center',
     },
     adminTitle: {
-      fontSize: 22,
+      fontSize: 20,
+      color: 'white',
+      fontWeight: '500',
+      marginLeft: 4,
     },
     adminSubtitle: {
       color: '#757575',
@@ -222,6 +229,7 @@ const ResourceRequestScreen = () => {
     adminRequestList: {
       flex: 1,
       padding: 16,
+      paddingTop: 16,
     },
     requestExtras: {
       flexDirection: 'row',
@@ -421,10 +429,12 @@ const ResourceRequestScreen = () => {
     return (
       <View style={styles.container}>
         <View style={styles.adminHeader}>
-          <Title style={styles.adminTitle}>All Resource Requests</Title>
-          <Text style={styles.adminSubtitle}>
-            Manage and respond to resource requests from reporters
-          </Text>
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Title style={styles.adminTitle}>All Resource Requests</Title>
+          </View>
         </View>
         
         <ScrollView style={styles.adminRequestList}>
@@ -509,6 +519,14 @@ const ResourceRequestScreen = () => {
   if (!isReporter) {
     return (
       <View style={styles.container}>
+        <View style={styles.adminHeader}>
+          <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Title style={styles.adminTitle}>Resource Requests</Title>
+          </View>
+        </View>
         <Card style={styles.accessDeniedCard}>
           <Card.Content>
             <Title style={styles.accessDeniedTitle}>Access Restricted</Title>
@@ -531,6 +549,14 @@ const ResourceRequestScreen = () => {
 
   return (
     <View style={styles.container}>
+      <View style={styles.adminHeader}>
+        <View style={{flexDirection: 'row', alignItems: 'center'}}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+          </TouchableOpacity>
+          <Title style={styles.adminTitle}>Resource Requests</Title>
+        </View>
+      </View>
       <SegmentedButtons
         value={activeTab}
         onValueChange={setActiveTab}

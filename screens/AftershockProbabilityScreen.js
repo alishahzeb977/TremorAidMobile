@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-nat
 import { Text, Card, Title, Paragraph, Button, TextInput, Divider, Chip, List, ActivityIndicator, useTheme } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as Location from 'expo-location';
+import { getStatusBarHeight } from '../components/StatusBarComponent';
 
 // Update the mock data with Pakistani locations
 const mockAffectedAreas = [
@@ -28,6 +29,22 @@ const AftershockProbabilityScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const [searchResults, setSearchResults] = useState(null);
   const [filterRisk, setFilterRisk] = useState(null); // 'High', 'Moderate', 'Low', or null (all)
+  
+  // Dynamic styles that depend on theme
+  const dynamicStyles = {
+    headerContainer: {
+      paddingHorizontal: 16,
+      backgroundColor: theme.colors.primary,
+      height: 56 + getStatusBarHeight(),
+      paddingTop: getStatusBarHeight(),
+      justifyContent: 'center',
+    },
+    headerTitle: {
+      fontSize: 18,
+      color: 'white',
+      fontWeight: 'bold',
+    }
+  };
   
   // Get user location
   useEffect(() => {
@@ -91,7 +108,11 @@ const AftershockProbabilityScreen = ({ navigation }) => {
     : mockAffectedAreas;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <View style={{flex: 1}}>
+      <View style={dynamicStyles.headerContainer}>
+        <Title style={dynamicStyles.headerTitle}>Aftershock Probability</Title>
+      </View>
+      <ScrollView style={{flex: 1}} contentContainerStyle={styles.contentContainer}>
       {/* Current Location Risk Card */}
       {location && (
         <Card style={styles.card}>
@@ -326,13 +347,11 @@ const AftershockProbabilityScreen = ({ navigation }) => {
         </Card.Actions>
       </Card>
     </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   contentContainer: {
     padding: 16,
     paddingBottom: 30,

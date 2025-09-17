@@ -5,7 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Provider as PaperProvider, DefaultTheme, Appbar, Button } from 'react-native-paper';
-import { Alert, View, Text } from 'react-native';
+import { Alert, View, Text, StatusBar, Platform } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -68,9 +68,9 @@ export const useAuth = () => useContext(AuthContext);
 
 // --- Mock Data Stores ---
 let mockUserDatabase = {
-  "user@example.com": { name: "Test User", email: "user@example.com", password: "password", role: "User", applicationStatus: null },
-  "reporter@example.com": { name: "Test Reporter", email: "reporter@example.com", password: "password", role: "Reporter" },
-  "admin@example.com": { name: "Test Admin", email: "admin@example.com", password: "password", role: "Admin" },
+  "user@example.com": { name: "Test User", email: "user@gmail.com", password: "password", role: "User", applicationStatus: null },
+  "reporter@example.com": { name: "Test Reporter", email: "reporter@gmail.com", password: "password", role: "Reporter" },
+  "admin@example.com": { name: "Test Admin", email: "admin@gmail.com", password: "password", role: "Admin" },
 };
 let mockApplications = {};
 // Drafts: type can be 'damage_m2', 'ai_submission_m3', 'manual_earthquake_m4'
@@ -410,13 +410,16 @@ const ResourceRequestsStack = () => (
 //   );
 // };
 
+// Import StatusBarComponent
+import StatusBarComponent from './components/StatusBarComponent';
+
 const AppTabs = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Admin';
   
   return (
     <View style={{ flex: 1 }}>
-      {/* <TremorAidHeader /> */}
+      <StatusBarComponent />
       <Tab.Navigator
         screenOptions={({ route }) => ({
           tabBarIcon: ({ focused, color, size }) => {
@@ -478,44 +481,54 @@ export default function App() {
 
 const RootNavigator = () => { 
   const { user, isLoading } = useAuth();
-  if (isLoading) return ( <Stack.Navigator screenOptions={{ headerShown: false }}><Stack.Screen name="Splash" component={SplashScreen} /></Stack.Navigator> );
+  if (isLoading) return ( 
+    <>
+      <StatusBarComponent />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Splash" component={SplashScreen} />
+      </Stack.Navigator>
+    </>
+  );
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {user ? <Stack.Screen name="AppTabs" component={AppTabs} /> : <>
-          <Stack.Screen name="SplashInitial" component={SplashScreen} initialParams={{ isInitialLaunch: true }} />
-          <Stack.Screen name="Auth" component={AuthStack} />
-        </>}
-      <Stack.Screen
-        name="ResourceRequestScreen"
-        component={ResourceRequestScreen}
-        options={{ title: 'Resource Requests' }}
-      />
-      <Stack.Screen
-        name="HandleResourceRequest"
-        component={HandleResourceRequestScreen}
-        options={{ title: 'Handle Resource Request' }}
-      />
-      <Stack.Screen
-        name="ResourceRequestDetails"
-        component={ResourceRequestDetailsScreen}
-        options={{ title: 'Request Details' }}
-      />
-      <Stack.Screen
-        name="EditResourceRequest"
-        component={EditResourceRequestScreen}
-        options={{ title: 'Edit Resource Request' }}
-      />
-      <Stack.Screen
-        name="EditRoute"
-        component={EditRoute}
-        options={{ 
-          title: 'Edit Evacuation Route',
-          headerStyle: {
-            backgroundColor: '#6200ee',
-          },
-          headerTintColor: '#fff',
-        }} 
-      />
-    </Stack.Navigator>
+    <>
+      <StatusBarComponent />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {user ? <Stack.Screen name="AppTabs" component={AppTabs} /> : <>
+            <Stack.Screen name="SplashInitial" component={SplashScreen} initialParams={{ isInitialLaunch: true }} />
+            <Stack.Screen name="Auth" component={AuthStack} />
+          </>}
+        <Stack.Screen
+          name="ResourceRequestScreen"
+          component={ResourceRequestScreen}
+          options={{ title: 'Resource Requests' }}
+        />
+        <Stack.Screen
+          name="HandleResourceRequest"
+          component={HandleResourceRequestScreen}
+          options={{ title: 'Handle Resource Request' }}
+        />
+        <Stack.Screen
+          name="ResourceRequestDetails"
+          component={ResourceRequestDetailsScreen}
+          options={{ title: 'Request Details' }}
+        />
+        <Stack.Screen
+          name="EditResourceRequest"
+          component={EditResourceRequestScreen}
+          options={{ title: 'Edit Resource Request' }}
+        />
+        <Stack.Screen
+          name="EditRoute"
+          component={EditRoute}
+          options={{ 
+            title: 'Edit Evacuation Route',
+            headerStyle: {
+              backgroundColor: '#6200ee',
+            },
+            headerTintColor: '#fff',
+          }} 
+        />
+      </Stack.Navigator>
+    </>
   );
 };

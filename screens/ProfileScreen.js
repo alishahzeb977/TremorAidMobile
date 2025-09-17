@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
   },
   headerBackground: {
-    height: 120,
+    height: 100,
     position: 'relative',
   },
   gradientOverlay: {
@@ -434,6 +434,7 @@ const styles = StyleSheet.create({
   profileHeader: {
     alignItems: 'center',
     paddingHorizontal: 20,
+    paddingTop: 10,
     paddingBottom: 24,
   },
   profileImageContainer: {

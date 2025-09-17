@@ -1412,11 +1412,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // topBar: {
-  //   height: 25,
-  //   backgroundColor: 'black',
-  //   opacity: 1.0,
-  // },
   mapContainer: {
     height: '65%' // Only take up half of the screen by default
   },
@@ -1435,6 +1430,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     margin: 10,
     left: 300,
+    //right: 10,
     top: 450, // Moved up to avoid tab bar
     //zIndex: 999, // Ensure button stays on top
     //color: 'transparent',
