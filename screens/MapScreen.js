@@ -206,6 +206,7 @@ const MapScreen = () => {
   const [reportGenerationModalVisible, setReportGenerationModalVisible] = useState(false);
 
   const isAdmin = user && user.role === 'Admin';
+  const canDrawAndShare = user && (user.role === 'Admin' || user.role === 'Reporter');
 
   useEffect(() => {
     (async () => {
@@ -580,7 +581,6 @@ const MapScreen = () => {
   return (
     <Provider>
       <View style={styles.container}>
-        <View style={styles.topBar} />
         <View style={[styles.mapContainer, mapFullscreen && styles.fullscreenMap]}>
           <MapView
             ref={ref => setMapRef(ref)}
@@ -791,7 +791,7 @@ const MapScreen = () => {
               style={styles.controlButton}
               containerColor="white"
             />
-            {isAdmin && (
+            {canDrawAndShare && (
               <IconButton
                 icon="file-export"
                 iconColor={theme.colors.primary}
@@ -1017,7 +1017,7 @@ const MapScreen = () => {
                   </View>
                 </Card.Content>
                 <Card.Actions>
-                  {isAdmin && (
+                  {canDrawAndShare && (
                     <Button 
                       icon="pencil" 
                       onPress={() => {
@@ -1335,7 +1335,7 @@ const MapScreen = () => {
         <Portal>
           {/* Existing FAB Group - Modify to include routes */}
           <FAB.Group
-            visible={!mapFullscreen && isAdmin}
+            visible={!mapFullscreen && canDrawAndShare}
             open={isFabOpen}
             icon={drawingMode || routeDrawingMode ? 'close' : 'pencil'} 
             color= {theme.colors.primary}
