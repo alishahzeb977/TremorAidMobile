@@ -46,6 +46,9 @@ import ResourceRequestDetailsScreen from './screens/ResourceRequestDetailsScreen
 import ResourceRequestScreen from './screens/ResourceRequestScreen';
 import EditResourceRequestScreen from './screens/EditResourceRequestScreen';
 import EditRoute from './screens/EditRoute';
+import EditShelterScreen from './screens/EditShelterScreen';
+import EditDistributionPointScreen from './screens/EditDistributionPointScreen';
+import EditMedicalTeamScreen from './screens/EditMedicalTeamScreen';
 
 // --- Module 6 Admin Screens ---
 
@@ -522,6 +525,39 @@ const RootNavigator = () => {
           component={EditRoute}
           options={{ 
             title: 'Edit Evacuation Route',
+            headerStyle: {
+              backgroundColor: '#6200ee',
+            },
+            headerTintColor: '#fff',
+          }} 
+        />
+        <Stack.Screen
+          name="EditShelter"
+          component={EditShelterScreen}
+          options={{ 
+            title: 'Edit Shelter',
+            headerStyle: {
+              backgroundColor: '#6200ee',
+            },
+            headerTintColor: '#fff',
+          }} 
+        />
+        <Stack.Screen
+          name="EditDistributionPoint"
+          component={EditDistributionPointScreen}
+          options={{ 
+            title: 'Edit Distribution Point',
+            headerStyle: {
+              backgroundColor: '#6200ee',
+            },
+            headerTintColor: '#fff',
+          }} 
+        />
+        <Stack.Screen
+          name="EditMedicalTeam"
+          component={EditMedicalTeamScreen}
+          options={{ 
+            title: 'Edit Medical Team',
             headerStyle: {
               backgroundColor: '#6200ee',
             },

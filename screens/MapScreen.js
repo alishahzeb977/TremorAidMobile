@@ -124,6 +124,7 @@ const MapScreen = () => {
   const [isFabOpen, setIsFabOpen] = useState(false);
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [showAftershocks, setShowAftershocks] = useState(true);
+  const [situationDashboardVisible, setSituationDashboardVisible] = useState(false); // State for the new details dashboard
   const [showShelters, setShowShelters] = useState(true);
   const [showDistribution, setShowDistribution] = useState(true);
   const [showMedical, setShowMedical] = useState(true);
@@ -232,7 +233,7 @@ const MapScreen = () => {
       // Load resource data
       setShelterData(mockShelters);
       setDistributionData(mockDistributionPoints);
-      setMedicalData(mockMedicalTeams());
+      setMedicalData(mockMedicalTeams);
       setEvacuationRoutes(mockEvacuationRoutes);
     })();
   }, [fetchEarthquakeData]);
@@ -243,6 +244,7 @@ const MapScreen = () => {
       const params = navigation.getState().routes
         .find(r => r.name === 'Map')?.params;
       
+      // Check for updated route
       if (params?.updatedRoute) {
         console.log('Received updated route:', params.updatedRoute);
         
@@ -253,8 +255,53 @@ const MapScreen = () => {
           );
         });
         
-        // Clear the navigation params
+        // Clear the route params
         navigation.setParams({ updatedRoute: null });
+      }
+      
+      // Check for updated shelter
+      if (params?.updatedShelter) {
+        console.log('Received updated shelter:', params.updatedShelter);
+        
+        // Update the shelters array with the edited shelter
+        setShelterData(currentShelters => {
+          return currentShelters.map(shelter => 
+            shelter.id === params.updatedShelter.id ? params.updatedShelter : shelter
+          );
+        });
+        
+        // Clear the shelter params
+        navigation.setParams({ updatedShelter: null });
+      }
+      
+      // Check for updated distribution point
+      if (params?.updatedDistributionPoint) {
+        console.log('Received updated distribution point:', params.updatedDistributionPoint);
+        
+        // Update the distribution points array with the edited distribution point
+        setDistributionData(currentDistPoints => {
+          return currentDistPoints.map(point => 
+            point.id === params.updatedDistributionPoint.id ? params.updatedDistributionPoint : point
+          );
+        });
+        
+        // Clear the distribution point params
+        navigation.setParams({ updatedDistributionPoint: null });
+      }
+      
+      // Check for updated medical team
+      if (params?.updatedMedicalTeam) {
+        console.log('Received updated medical team:', params.updatedMedicalTeam);
+        
+        // Update the medical teams array with the edited medical team
+        setMedicalData(currentMedicalTeams => {
+          return currentMedicalTeams.map(team => 
+            team.id === params.updatedMedicalTeam.id ? params.updatedMedicalTeam : team
+          );
+        });
+        
+        // Clear the medical team params
+        navigation.setParams({ updatedMedicalTeam: null });
       }
     });
 
@@ -1585,7 +1632,7 @@ const MapScreen = () => {
               <Card.Actions>
                 <Button 
                   mode="contained" 
-                  onPress={() => {}} 
+                  onPress={() => setSituationDashboardVisible(true)} 
                   icon="information" 
                   style={{marginRight: 8}}
                   buttonColor = {theme.colors.primary}
@@ -1621,20 +1668,30 @@ const MapScreen = () => {
         <Portal>
           {/* FAB Group with lower z-index than modals */}
           <FAB.Group
-            visible={!mapFullscreen && canDrawAndShare && 
+            visible={canDrawAndShare && 
               !addZoneModalVisible && !zoneDetailModalVisible && 
               !detailsModalVisible && !routeDetailsModalVisible && 
-              !reportGenerationModalVisible && !addResourceModalVisible}
+              !reportGenerationModalVisible && !addResourceModalVisible &&
+              !situationDashboardVisible}
             open={isFabOpen}
             icon={drawingMode || routeDrawingMode ? 'close' : 'pencil'} 
             color={theme.colors.primary}
-            fabStyle={{backgroundColor: theme.colors.surface}}
+            fabStyle={{
+              backgroundColor: theme.colors.surface,
+              height: 42,
+              width: 42,
+              borderRadius: 21,
+              alignItems: 'center',
+              justifyContent: 'center',
+              
+              
+            }}
             testID="drawing-fab-group"
             backdropColor="white"
             actions={[
               {
                 icon: 'map-marker-radius',
-                label: 'Draw Zone',
+                label: 'Label Areas',
                 labelStyle: styles.fabActionLabel,
                 style: { marginBottom: -8 },
                 onPress: () => {
@@ -1647,7 +1704,7 @@ const MapScreen = () => {
               },
               {
                 icon: 'routes',
-                label: 'Routes',
+                label: 'Label Routes',
                 labelStyle: styles.fabActionLabel,
                 style: { },
                 onPress: () => {
@@ -1682,6 +1739,282 @@ const MapScreen = () => {
             }}
             style={styles.fab}
           />
+          
+          {/* Situation Dashboard Modal */}
+          <Modal
+            visible={situationDashboardVisible}
+            onDismiss={() => setSituationDashboardVisible(false)}
+            contentContainerStyle={styles.dashboardModalContent}
+          >
+            <Card style={[{ maxHeight: '100%' }, {backgroundColor: theme.colors.background}]}>
+              <Card.Title 
+                title="Situation Dashboard" 
+                subtitle="Real-time Disaster Summary"
+                left={(props) => <MaterialCommunityIcons {...props} name="earth" size={30} color={theme.colors.primary} />}
+                right={(props) => (
+                  <IconButton 
+                    {...props} 
+                    icon="close" 
+                    onPress={() => setSituationDashboardVisible(false)} 
+                  />
+                )}
+              />
+              <Card.Content style= {[{paddingBottom : 0}, {marginBottom:0}]}>
+                <ScrollView style={styles.dashboardScrollView}>
+                  {/* Earthquake Summary Section */}
+                  <View style={styles.dashboardSection}>
+                    <View style={styles.dashboardSectionHeader}>
+                      <MaterialCommunityIcons name="pulse" size={24} color={theme.colors.primary} />
+                      <Text style={styles.dashboardSectionTitle}>Earthquake Summary</Text>
+                    </View>
+                    
+                    {isEarthquakeLoading ? (
+                      <ActivityIndicator color={theme.colors.primary} />
+                    ) : (
+                      <>
+                        {/* Earthquake Statistics */}
+                        <View style={styles.dashboardStatRow}>
+                          <View style={styles.dashboardStatItem}>
+                            <Text style={styles.dashboardStatValue}>{aftershockData.length}</Text>
+                            <Text style={styles.dashboardStatLabel}>Total Events</Text>
+                          </View>
+                          <View style={styles.dashboardStatItem}>
+                            <Text style={styles.dashboardStatValue}>
+                              {aftershockData.filter(q => q.magnitude >= 5.0).length}
+                            </Text>
+                            <Text style={styles.dashboardStatLabel}>Major (5.0+)</Text>
+                          </View>
+                          <View style={styles.dashboardStatItem}>
+                            <Text style={styles.dashboardStatValue}>
+                              {aftershockData.filter(q => q.magnitude >= 4.0 && q.magnitude < 5.0).length}
+                            </Text>
+                            <Text style={styles.dashboardStatLabel}>Moderate</Text>
+                          </View>
+                          <View style={styles.dashboardStatItem}>
+                            <Text style={styles.dashboardStatValue}>
+                              {aftershockData.filter(q => q.magnitude < 4.0).length}
+                            </Text>
+                            <Text style={styles.dashboardStatLabel}>Minor</Text>
+                          </View>
+                        </View>
+                        
+                        {/* Most Recent Earthquakes Table */}
+                        <Text style={styles.dashboardSubsectionTitle}>Most Recent Events</Text>
+                        <View style={styles.dashboardTable}>
+                          <View style={styles.dashboardTableHeader}>
+                            <Text style={[styles.dashboardTableHeaderCell, { flex: 0.2 }]}>Mag</Text>
+                            <Text style={[styles.dashboardTableHeaderCell, { flex: 0.5 }]}>Location</Text>
+                            <Text style={[styles.dashboardTableHeaderCell, { flex: 0.3 }]}>Date</Text>
+                          </View>
+                          {aftershockData.slice(0, 5).map((quake, index) => (
+                            <View key={index} style={styles.dashboardTableRow}>
+                              <Text 
+                                style={[
+                                  styles.dashboardTableCell, 
+                                  { 
+                                    flex: 0.2,
+                                    color: quake.magnitude >= 5.0 ? '#C62828' : 
+                                           quake.magnitude >= 4.0 ? '#FF5722' : '#FF9800'
+                                  }
+                                ]}
+                              >
+                                {quake.magnitude.toFixed(1)}
+                              </Text>
+                              <Text style={[styles.dashboardTableCell, { flex: 0.5 }]}>
+                                {quake.place}
+                              </Text>
+                              <Text style={[styles.dashboardTableCell, { flex: 0.3 }]}>
+                                {new Date(quake.time).toLocaleDateString()}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                        
+                        <View style={styles.dashboardInfoCard}>
+                          <Text style={styles.dashboardInfoTitle}>Risk Assessment</Text>
+                          <Text style={styles.dashboardInfoText}>
+                            Based on historical data and recent seismic activity, current aftershock risk is 
+                            <Text style={{ fontWeight: 'bold', color: '#FF5722' }}> {' '}Moderate to High</Text>.
+                          </Text>
+                          <Text style={styles.dashboardInfoText}>
+                            Areas with recent 5.0+ magnitude events should prepare for potential aftershocks for the next 7-14 days.
+                          </Text>
+                        </View>
+                      </>
+                    )}
+                  </View>
+                  
+                  {/* Resource Availability Section */}
+                  <View style={styles.dashboardSection}>
+                    <View style={styles.dashboardSectionHeader}>
+                      <MaterialCommunityIcons name="package-variant" size={24} color={theme.colors.primary} />
+                      <Text style={styles.dashboardSectionTitle}>Resource Availability</Text>
+                    </View>
+                    
+                    {/* Shelter Capacity */}
+                    <Text style={styles.dashboardSubsectionTitle}>Shelter Capacity</Text>
+                    <View style={styles.dashboardProgressContainer}>
+                      {shelterData.map((shelter, index) => (
+                        <View key={index} style={styles.dashboardProgressItem}>
+                          <View style={styles.dashboardProgressHeader}>
+                            <Text style={styles.dashboardProgressLabel}>{shelter.name}</Text>
+                            <Text style={styles.dashboardProgressValue}>
+                              {shelter.occupancy}/{shelter.capacity}
+                            </Text>
+                          </View>
+                          <View style={styles.dashboardProgressBar}>
+                            <View 
+                              style={[
+                                styles.dashboardProgressFill, 
+                                { 
+                                  width: `${(shelter.occupancy/shelter.capacity) * 100}%`,
+                                  backgroundColor: shelter.occupancy/shelter.capacity > 0.9 ? '#F44336' : 
+                                                 shelter.occupancy/shelter.capacity > 0.7 ? '#FF9800' : '#4CAF50'
+                                }
+                              ]} 
+                            />
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                    
+                    {/* Resource Totals */}
+                    <View style={styles.dashboardStatRow}>
+                      <View style={styles.dashboardStatItem}>
+                        <Text style={styles.dashboardStatValue}>
+                          {shelterData.reduce((acc, s) => acc + s.capacity, 0)}
+                        </Text>
+                        <Text style={styles.dashboardStatLabel}>Total Capacity</Text>
+                      </View>
+                      <View style={styles.dashboardStatItem}>
+                        <Text style={styles.dashboardStatValue}>
+                          {shelterData.reduce((acc, s) => acc + s.occupancy, 0)}
+                        </Text>
+                        <Text style={styles.dashboardStatLabel}>Current Occupancy</Text>
+                      </View>
+                      <View style={styles.dashboardStatItem}>
+                        <Text style={styles.dashboardStatValue}>
+                          {distributionData.length}
+                        </Text>
+                        <Text style={styles.dashboardStatLabel}>Distribution Points</Text>
+                      </View>
+                      <View style={styles.dashboardStatItem}>
+                        <Text style={styles.dashboardStatValue}>
+                          {medicalData.reduce((acc, m) => acc + m.personnel, 0)}
+                        </Text>
+                        <Text style={styles.dashboardStatLabel}>Medical Staff</Text>
+                      </View>
+                    </View>
+                  </View>
+                  
+                  {/* Safety Status Section */}
+                  <View style={styles.dashboardSection}>
+                    <View style={styles.dashboardSectionHeader}>
+                      <MaterialCommunityIcons name="shield" size={24} color={theme.colors.primary} />
+                      <Text style={styles.dashboardSectionTitle}>Safety Status</Text>
+                    </View>
+                    
+                    {/* Zone Information */}
+                    <View style={styles.dashboardZoneInfo}>
+                      <View style={styles.dashboardZoneItem}>
+                        <View style={[styles.dashboardZoneDot, { backgroundColor: 'rgba(76,175,80,0.8)' }]} />
+                        <View>
+                          <Text style={styles.dashboardZoneTitle}>Safe Zones</Text>
+                          <Text style={styles.dashboardZoneValue}>{safeZones.length} areas marked</Text>
+                        </View>
+                      </View>
+                      <View style={styles.dashboardZoneItem}>
+                        <View style={[styles.dashboardZoneDot, { backgroundColor: 'rgba(255,82,82,0.8)' }]} />
+                        <View>
+                          <Text style={styles.dashboardZoneTitle}>Danger Zones</Text>
+                          <Text style={styles.dashboardZoneValue}>{dangerZones.length} areas marked</Text>
+                        </View>
+                      </View>
+                      <View style={styles.dashboardZoneItem}>
+                        <View style={[styles.dashboardZoneDot, { backgroundColor: '#2196F3' }]} />
+                        <View>
+                          <Text style={styles.dashboardZoneTitle}>Evacuation Routes</Text>
+                          <Text style={styles.dashboardZoneValue}>{evacuationRoutes.length} routes available</Text>
+                        </View>
+                      </View>
+                    </View>
+                    
+                    {/* Safety Recommendations */}
+                    <View style={styles.dashboardInfoCard}>
+                      <Text style={styles.dashboardInfoTitle}>Safety Recommendations</Text>
+                      <View style={styles.dashboardRecommendationItem}>
+                        <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+                        <Text style={styles.dashboardRecommendationText}>
+                          Stay informed through official channels and TremorAid updates
+                        </Text>
+                      </View>
+                      <View style={styles.dashboardRecommendationItem}>
+                        <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+                        <Text style={styles.dashboardRecommendationText}>
+                          Avoid marked danger zones and damaged buildings
+                        </Text>
+                      </View>
+                      <View style={styles.dashboardRecommendationItem}>
+                        <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+                        <Text style={styles.dashboardRecommendationText}>
+                          Use marked evacuation routes when relocating
+                        </Text>
+                      </View>
+                      <View style={styles.dashboardRecommendationItem}>
+                        <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+                        <Text style={styles.dashboardRecommendationText}>
+                          Report new hazards or resource needs through the app
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                  
+                  {/* Real-time Updates Section */}
+                  <View style={styles.dashboardSection}>
+                    <View style={styles.dashboardSectionHeader}>
+                      <MaterialCommunityIcons name="refresh" size={24} color={theme.colors.primary} />
+                      <Text style={styles.dashboardSectionTitle}>Real-time Updates</Text>
+                    </View>
+                    
+                    {/* Last Updated Info */}
+                    <View style={styles.dashboardUpdateInfo}>
+                      <View style={styles.dashboardUpdateItem}>
+                        <Text style={styles.dashboardUpdateLabel}>Earthquake Data:</Text>
+                        <Text style={styles.dashboardUpdateValue}>
+                          {isEarthquakeLoading ? 'Updating...' : new Date().toLocaleString()}
+                        </Text>
+                      </View>
+                      <View style={styles.dashboardUpdateItem}>
+                        <Text style={styles.dashboardUpdateLabel}>Resource Status:</Text>
+                        <Text style={styles.dashboardUpdateValue}>{new Date().toLocaleString()}</Text>
+                      </View>
+                      <View style={styles.dashboardUpdateItem}>
+                        <Text style={styles.dashboardUpdateLabel}>Safety Zones:</Text>
+                        <Text style={styles.dashboardUpdateValue}>{new Date().toLocaleString()}</Text>
+                      </View>
+                    </View>
+                  </View>
+                </ScrollView>
+              </Card.Content>
+              <Card.Actions >
+                <Button 
+                  mode="contained" 
+                  buttonColor={theme.colors.primary} 
+                  icon="refresh" 
+                  onPress={() => fetchEarthquakeData(true)}
+                  style={{marginRight: 8}}
+                >
+                  Refresh Data
+                </Button>
+                <Button 
+                  mode="outlined" 
+                  onPress={() => setSituationDashboardVisible(false)}
+                >
+                  Close
+                </Button>
+              </Card.Actions>
+            </Card>
+          </Modal>
         </Portal>
       </View>
     </Provider>
@@ -1694,7 +2027,7 @@ const styles = StyleSheet.create({
   },
   fabActionLabel: {
     fontSize: 14,
-    maxWidth: 140,
+    maxWidth: 100,
   },
   mapContainer: {
     height: '60%' // Only take up 60% of the screen by default
@@ -1713,11 +2046,13 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     margin: 5,
-    left: 190,
-    bottom: 190, // Position from bottom instead of top for better placement
+    left: 206,
+    top: 100, // Position from bottom instead of top for better placement
     zIndex: 900, // Lower z-index than modals (which are set to 9999)
     backgroundColor: 'transparent',
-    width: '50%', // Limit container width to half
+    width: '50%',
+    height: '30%',
+    
   },
   mapControls: {
     position: 'absolute',
@@ -1733,7 +2068,7 @@ const styles = StyleSheet.create({
   infoContainer: {
     flex: 1,
     padding: 8,
-    paddingBottom: 70, // Add extra padding at bottom to accommodate FAB menu
+    paddingBottom: 70,
   },
   infoCard: {
     marginBottom: 8,
@@ -2040,6 +2375,202 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: 'center',
   },
+  // Situation Dashboard Modal Styles
+  dashboardModalContent: {
+    backgroundColor: 'white',
+    margin: 20,
+    borderRadius: 8,
+    padding: 0,
+    maxHeight: '100%',
+    zIndex: 9999,
+  },
+  dashboardScrollView: {
+    backgroundColor: 'white',
+    maxHeight: '82%',
+    paddingBottom: 0,
+  },
+  dashboardSection: {
+    marginBottom: 0,
+    paddingBottom: 20,
+  },
+  dashboardSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    paddingBottom: 8,
+  },
+  dashboardSectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginLeft: 8,
+    color: '#333',
+  },
+  dashboardSubsectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    marginTop: 12,
+    color: '#424242',
+  },
+  dashboardStatRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 10,
+    flexWrap: 'wrap',
+  },
+  dashboardStatItem: {
+    alignItems: 'center',
+    minWidth: '22%',
+    marginVertical: 4,
+  },
+  dashboardStatValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2196F3',
+  },
+  dashboardStatLabel: {
+    fontSize: 12,
+    color: '#757575',
+    textAlign: 'center',
+  },
+  dashboardTable: {
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  dashboardTableHeader: {
+    flexDirection: 'row',
+    backgroundColor: '#f5f5f5',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  dashboardTableHeaderCell: {
+    fontWeight: 'bold',
+    color: '#424242',
+  },
+  dashboardTableRow: {
+    flexDirection: 'row',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  dashboardTableRow_last: {
+    borderBottomWidth: 0,
+  },
+  dashboardTableCell: {
+    fontSize: 14,
+  },
+  dashboardInfoCard: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 12,
+    marginVertical: 12,
+  },
+  dashboardInfoTitle: {
+    fontWeight: 'bold',
+    marginBottom: 8,
+    fontSize: 16,
+    color: '#424242',
+  },
+  dashboardInfoText: {
+    fontSize: 14,
+    color: '#424242',
+    marginBottom: 4,
+    lineHeight: 20,
+  },
+  dashboardProgressContainer: {
+    marginBottom: 16,
+  },
+  dashboardProgressItem: {
+    marginBottom: 8,
+  },
+  dashboardProgressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  dashboardProgressLabel: {
+    fontSize: 14,
+    color: '#424242',
+  },
+  dashboardProgressValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#424242',
+  },
+  dashboardProgressBar: {
+    height: 8,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  dashboardProgressFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  dashboardZoneInfo: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  dashboardZoneItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '48%',
+    marginVertical: 6,
+  },
+  dashboardZoneDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginRight: 8,
+  },
+  dashboardZoneTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#424242',
+  },
+  dashboardZoneValue: {
+    fontSize: 12,
+    color: '#757575',
+  },
+  dashboardRecommendationItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  dashboardRecommendationText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: '#424242',
+    flex: 1,
+  },
+  dashboardUpdateInfo: {
+    marginBottom: 16,
+  },
+  dashboardUpdateItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  dashboardUpdateLabel: {
+    fontSize: 14,
+    color: '#424242',
+    fontWeight: 'bold',
+  },
+  dashboardUpdateValue: {
+    fontSize: 14,
+    color: '#2196F3',
+  },
+
 });
 
 export default MapScreen;
