@@ -31,7 +31,7 @@ import { useAuth } from '../App';
 
 const ProfileScreen = ({ navigation }) => {
   const theme = useTheme();
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const [profileImage, setProfileImage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -44,7 +44,7 @@ const ProfileScreen = ({ navigation }) => {
     email: user?.email || "user@example.com",
     phone: "+92 300 1234567",
     location: "Islamabad, Pakistan",
-    role: user?.role || "User",
+    role: user?.effectiveRole || user?.role || "User", // Use effective role for UI display
     joinDate: "January 2024",
     reportsSubmitted: 12,
     verificationStatus: "Verified"
@@ -169,7 +169,7 @@ const ProfileScreen = ({ navigation }) => {
           </View>
           
           <View style={styles.statsContainer}>
-            {userDetails.role === 'Reporter' && (
+            {(userDetails.role === 'Reporter' && !user?.temporaryUserMode) && (
               <View style={styles.statsItem}>
                 <Text style={styles.statsNumber}>{userDetails.reportsSubmitted}</Text>
                 <Caption style={styles.statsLabel}>Reports</Caption>
@@ -267,7 +267,7 @@ const ProfileScreen = ({ navigation }) => {
         </Card.Content>
       </Card>
 
-      {userDetails.role === 'Reporter' && (
+      {(userDetails.role === 'Reporter' && !user?.temporaryUserMode) && (
         <Card style={styles.infoCard}>
           <Card.Title 
             title="Reporting Activity" 
@@ -298,6 +298,32 @@ const ProfileScreen = ({ navigation }) => {
               style={styles.viewReportsButton}
             >
               View My Reports
+            </Button>
+          </Card.Content>
+        </Card>
+      )}
+
+      {/* Show reporter mode switch for users in temporary user mode whose status is now approved */}
+      {user?.temporaryUserMode && user?.role === 'Reporter' && 
+       user?.reporterStatus && ['approved', 'active'].includes(user.reporterStatus.toLowerCase()) && (
+        <Card style={styles.infoCard}>
+          <Card.Title 
+            title="Reporter Mode Available" 
+            left={props => <MaterialCommunityIcons {...props} name="shield-check" size={24} color="#4CAF50" />}
+          />
+          <Card.Content>
+            <Text style={styles.modeText}>
+              Great news! Your reporter application has been approved. You can now switch to Reporter mode to access additional features.
+            </Text>
+            <Button 
+              mode="contained"
+              onPress={() => {
+                updateUser({ effectiveRole: 'Reporter', temporaryUserMode: false });
+              }}
+              style={[styles.switchModeButton, { backgroundColor: '#4CAF50' }]}
+              icon="shield-check"
+            >
+              Switch to Reporter Mode
             </Button>
           </Card.Content>
         </Card>
@@ -340,9 +366,30 @@ const ProfileScreen = ({ navigation }) => {
           
           <TouchableOpacity 
             style={styles.settingsItem}
+            onPress={() => {
+              // Navigate to appropriate notifications screen based on user role
+              const isReporter = user?.effectiveRole === 'Reporter' || user?.userType === 'reporter';
+              console.log('🔔 Navigation to notifications:', {
+                isReporter,
+                effectiveRole: user?.effectiveRole,
+                userType: user?.userType,
+                role: user?.role,
+                destination: isReporter ? 'ReporterNotifications' : 'NotificationsList'
+              });
+              navigation.navigate(isReporter ? 'ReporterNotifications' : 'NotificationsList');
+            }}
+          >
+            <MaterialCommunityIcons name="bell" size={24} color={theme.colors.text} />
+            <Text style={styles.settingsText}>My Notifications</Text>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.disabled} />
+          </TouchableOpacity>
+          <Divider />
+          
+          <TouchableOpacity 
+            style={styles.settingsItem}
             onPress={() => navigation.navigate('Notifications')}
           >
-            <MaterialCommunityIcons name="bell-outline" size={24} color={theme.colors.text} />
+            <MaterialCommunityIcons name="bell-cog" size={24} color={theme.colors.text} />
             <Text style={styles.settingsText}>Notification Settings</Text>
             <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.disabled} />
           </TouchableOpacity>
@@ -589,6 +636,15 @@ const styles = StyleSheet.create({
   },
   dialogInput: {
     marginVertical: 8,
+  },
+  modeText: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 12,
+    color: '#666',
+  },
+  switchModeButton: {
+    marginTop: 8,
   },
 });
 

@@ -8,7 +8,8 @@ import {
   ImageBackground, 
   StatusBar,
   Dimensions, 
-  Image
+  Image,
+  Alert
 } from 'react-native';
 import { TextInput, Button, Text, useTheme, HelperText, Surface } from 'react-native-paper';
 import { Picker } from '@react-native-picker/picker';

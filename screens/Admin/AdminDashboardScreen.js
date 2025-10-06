@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { 
   Text, 
   Card, 
@@ -18,6 +18,9 @@ import {
   Portal
 } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useAuth } from '../../App';
+
+const API_BASE_URL = 'http://192.168.100.72:3000';
 
 // Mock user data for demonstration
 const mockUsers = [
@@ -97,6 +100,8 @@ const mockUsers = [
 
 const AdminDashboardScreen = ({ navigation }) => {
   const theme = useTheme();
+  const authContext = useAuth();
+  const currentUser = authContext?.user;
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedUserType, setSelectedUserType] = useState('all');
@@ -104,12 +109,24 @@ const AdminDashboardScreen = ({ navigation }) => {
   const [dialogVisible, setDialogVisible] = useState(false);
   const [actionType, setActionType] = useState(null);
 
+  console.log('🔍 AdminDashboardScreen - AuthContext:', authContext);
+  console.log('🔍 AdminDashboardScreen - Current user from AuthContext:', currentUser);
+
   const onChangeSearch = query => setSearchQuery(query);
 
+
+
   const filteredUsers = mockUsers.filter(user => {
-    // Filter by user type (role)
-    if (selectedUserType === 'reporters' && user.role !== 'Reporter') return false;
-    if (selectedUserType === 'users' && user.role !== 'User') return false;
+    // Safety check - ensure user object has required properties
+    if (!user || typeof user !== 'object') {
+      console.warn('⚠️ AdminDashboardScreen - Invalid user object:', user);
+      return false;
+    }
+    
+    // Filter by user type (role) - with safety check
+    const userRole = user.role || 'Unknown';
+    if (selectedUserType === 'reporters' && userRole !== 'Reporter') return false;
+    if (selectedUserType === 'users' && userRole !== 'User') return false;
     
     // Filter by search query
     if (searchQuery) {
@@ -195,13 +212,33 @@ const AdminDashboardScreen = ({ navigation }) => {
         <Card.Actions>
           <Button 
             mode="contained" 
-            onPress={() => navigation.navigate('ReviewApplicationsScreen')}
+            onPress={() => navigation.navigate('ReviewApplications')}
           >
             Manage Applications
           </Button>
         </Card.Actions>
       </Card>
       
+      <Card style={styles.card}>
+        <Card.Title 
+          title="Notification Center" 
+          subtitle="Manage admin notifications and alerts"
+          left={(props) => <MaterialCommunityIcons {...props} name="bell-ring" size={30} color={theme.colors.primary} />}
+          right={(props) => <Badge {...props} style={{marginRight: 16}}>New</Badge>}
+        />
+        <Card.Content>
+          <Paragraph>View notifications about new reporter applications and generate alerts for existing reporters.</Paragraph>
+        </Card.Content>
+        <Card.Actions>
+          <Button 
+            mode="contained" 
+            onPress={() => navigation.navigate('AdminNotifications')}
+          >
+            View Notifications
+          </Button>
+        </Card.Actions>
+      </Card>
+
       <Card style={styles.card}>
         <Card.Title 
           title="Resource Management" 
@@ -281,15 +318,18 @@ const AdminDashboardScreen = ({ navigation }) => {
         {filteredUsers.map(user => (
           <List.Item
             key={user.id}
-            title={user.name}
-            description={`${user.role} • ${user.location}`}
+            title={user.name || 'Unknown Name'}
+            description={`${user.role || 'Unknown Role'} • ${user.location || 'Unknown Location'}`}
             left={props => <Avatar.Image size={40} source={{ uri: user.avatar }} />}
             right={props => (
               <View style={styles.userActions}>
                 <IconButton
                   icon="eye"
                   size={20}
-                  onPress={() => navigation.navigate('UserDetailsScreen', { user })}
+                  onPress={() => {
+                    console.log('🔍 Navigating to UserDetailsScreen with user:', user);
+                    navigation.navigate('UserDetailsScreen', { user });
+                  }}
                 />
                 {user.status === 'Active' ? (
                   <IconButton

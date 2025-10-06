@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Button, useTheme, Card, Title, Paragraph } from 'react-native-paper';
+import { Button, useTheme, Card, Title, Paragraph, Banner } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useAuth } from '../App';
 
 const getStyles = (theme) => StyleSheet.create({
   container: {
@@ -36,15 +37,40 @@ const getStyles = (theme) => StyleSheet.create({
   },
   buttonLabel: {
     fontSize: 16,
+  },
+  banner: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 20,
   }
 });
 
 const HomeScreen = ({ navigation }) => {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const { user } = useAuth();
 
   return (
     <View style={styles.container}>
+      {/* Show banner when user is in temporary user mode */}
+      {user?.temporaryUserMode && (
+        <Banner
+          visible={true}
+          actions={[
+            {
+              label: 'Go to Profile',
+              onPress: () => navigation.navigate('Profile'),
+            },
+          ]}
+          icon="information-outline"
+          style={styles.banner}
+        >
+          You're currently in User mode. Your Reporter application is {user?.reporterStatus || 'pending'}. 
+          {user?.reporterStatus && ['approved', 'active'].includes(user.reporterStatus.toLowerCase()) 
+            ? ' You can switch to Reporter mode in your Profile.' 
+            : ' Please wait for approval.'}
+        </Banner>
+      )}
       <Card style={styles.card} elevation={3}>
         <Card.Content>
           <MaterialCommunityIcons 

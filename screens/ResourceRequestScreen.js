@@ -315,9 +315,10 @@ const ResourceRequestScreen = () => {
     }
   ]);
 
-  // Check user roles specifically
-  const isReporter = user && user.role === 'Reporter';
-  const isAdmin = user && user.role === 'Admin';
+  // Check user roles specifically - use effective role for temporary user mode
+  const currentRole = user?.effectiveRole || user?.role;
+  const isReporter = user && currentRole === 'Reporter' && !user?.temporaryUserMode;
+  const isAdmin = user && currentRole === 'Admin';
 
   useEffect(() => {
     // For admin users, force the activeTab to 'history' to show requests list

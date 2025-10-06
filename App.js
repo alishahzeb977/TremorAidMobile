@@ -9,6 +9,9 @@ import { Alert, View, Text, StatusBar, Platform } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
 
+// API Configuration
+const API_BASE_URL = 'http://192.168.100.72:3000';
+
 // --- Module 1 Screens ---
 import SplashScreen from './screens/SplashScreen';
 import WelcomeScreen from './screens/WelcomeScreen';
@@ -20,6 +23,7 @@ import ApplicationStatusScreen from './screens/ApplicationStatusScreen';
 import DeleteAccountScreen from './screens/DeleteAccountScreen';
 import HomeScreen from './screens/HomeScreen'; // Import the new HomeScreen
 import ForgotPasswordScreen from './screens/ForgotPasswordScreen';
+import ReporterStatusScreen from './screens/ReporterStatusScreen';
 
 // --- Module 2 & 4 Screens (Reports - Manual Focus) ---
 import DamageReportFormScreen from './screens/Reports/DamageReportFormScreen'; // M2 form, updated for earthquake focus
@@ -48,12 +52,14 @@ import EditResourceRequestScreen from './screens/EditResourceRequestScreen';
 import EditRoute from './screens/EditRoute';
 
 // --- Module 6 Admin Screens ---
-
-// These will be replaced with actual imports once you create the files
- import AdminDashboardScreen from './screens/Admin/AdminDashboardScreen';
+import AdminDashboardScreen from './screens/Admin/AdminDashboardScreen';
+import AdminNotificationsScreen from './screens/Admin/AdminNotificationsScreen';
 import ReviewApplicationsScreen from './screens/Admin/ReviewApplicationsScreen';
-// import ManageReassessmentsScreen from './screens/Admin/ManageReassessmentsScreen';
 import UserDetailsScreen from './screens/Admin/UserDetailsScreen';
+
+// --- Notification Screens ---
+import NotificationsList from './screens/NotificationsList';
+import ReporterNotificationsScreen from './screens/ReporterNotificationsScreen';
 
 // --- Additional Profile Screens ---
 import ChangePassword from './screens/ChangePassword';
@@ -70,6 +76,8 @@ export const useAuth = () => useContext(AuthContext);
 let mockUserDatabase = {
   "user@example.com": { name: "Test User", email: "user@gmail.com", password: "password", role: "User", applicationStatus: null },
   "reporter@example.com": { name: "Test Reporter", email: "reporter@gmail.com", password: "password", role: "Reporter" },
+  "pending@example.com": { name: "Pending Reporter", email: "pending@example.com", password: "password", role: "Reporter", reporterStatus: "pending" },
+  "approved@example.com": { name: "Approved Reporter", email: "approved@example.com", password: "password", role: "Reporter", reporterStatus: "approved" },
   "admin@example.com": { name: "Test Admin", email: "admin@gmail.com", password: "password", role: "Admin" },
 };
 let mockApplications = {};
@@ -127,23 +135,147 @@ function AuthProvider({ children }) {
     }
   }, [user]);
 
-  const login = (email, password, role) => { 
-    const foundUser = Object.values(mockUserDatabase).find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password && u.role === role);
-    if (foundUser) {
-      setUser({ email: foundUser.email, name: foundUser.name, role: foundUser.role, applicationStatus: mockApplications[foundUser.email]?.status || foundUser.applicationStatus || null });
-      _mockProcessPendingAISubmissions(foundUser.email); 
-      setSubmissions(mockSubmissions.filter(s => s.userId === foundUser.email || s.isPublic).sort((a,b) => new Date(b.submissionDate) - new Date(a.submissionDate)));
-      return true;
+  const login = async (email, password, role) => { 
+    try {
+      const url = `${API_BASE_URL}/api/auth/login`;
+      console.log('🌐 API Call: POST', url);
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.toLowerCase().trim(),
+          password: password,
+          userType: role.toLowerCase() === 'user' ? 'citizen' : role.toLowerCase()
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Map MongoDB user to app format
+        const userData = {
+          email: result.user.email,
+          name: result.user.fullName,
+          fullName: result.user.fullName,
+          role: result.user.userType === 'citizen' ? 'User' : 
+                result.user.userType === 'reporter' ? 'Reporter' : 'Admin',
+          applicationStatus: result.user.reporterStatus || null,
+          reporterStatus: result.user.reporterStatus || null,
+          userType: result.user.userType
+        };
+        
+        setUser(userData);
+        _mockProcessPendingAISubmissions(userData.email); 
+        setSubmissions(mockSubmissions.filter(s => s.userId === userData.email || s.isPublic).sort((a,b) => new Date(b.submissionDate) - new Date(a.submissionDate)));
+        return true;
+      } else {
+        const message = result.message || "Invalid credentials or role mismatch.";
+        Alert.alert("Login Failed", message); 
+        return false;
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      Alert.alert("Login Failed", "Network error. Please check your connection.");
+      return false;
     }
-    Alert.alert("Login Failed", "Invalid credentials or role mismatch."); return false;
   };
-  const register = (userData) => { 
-    if (mockUserDatabase[userData.email.toLowerCase()]) { Alert.alert("Registration Failed", "Email already exists."); return false; }
-    mockUserDatabase[userData.email.toLowerCase()] = { ...userData, applicationStatus: null };
-    if (userData.role === 'Reporter') mockApplications[userData.email.toLowerCase()] = { idProof: userData.idProofDetails, purpose: userData.purpose, experience: userData.experience, status: 'Approved' };
-    Alert.alert("Registration Successful", "You can now log in."); return true;
+  const register = async (userData) => { 
+    console.log('🔐 Register function called in App.js');
+    try {
+      // Safety check for userData
+      if (!userData || !userData.role) {
+        console.error('❌ Registration failed: userData or userData.role is undefined', userData);
+        Alert.alert("Registration Failed", "Invalid user data. Please try again.");
+        return false;
+      }
+
+      const registrationData = {
+        fullName: userData.name,
+        email: userData.email.toLowerCase().trim(),
+        phone: userData.phone || '+1234567890', // Default phone if not provided
+        password: userData.password,
+        userType: userData.role.toLowerCase() === 'user' ? 'citizen' : userData.role.toLowerCase(),
+        ...(userData.role.toLowerCase() === 'reporter' && { 
+          idProofDetails: userData.idProofDetails?.trim() || '',
+          purpose: userData.purpose?.trim() || '',
+          experience: userData.experience?.trim() || '',
+          idProofFile: userData.idProofFile || null
+        })
+      };
+
+      console.log('📡 Making API call to register endpoint');
+      console.log('� API_BASE_URL value:', API_BASE_URL);
+      console.log('�📋 Registration data being sent:', {
+        ...registrationData,
+        password: '[HIDDEN]',
+        idProofFile: registrationData.idProofFile ? 'FILE_INCLUDED' : 'NO_FILE'
+      });
+      
+      const url = `${API_BASE_URL}/api/auth/register`;
+      console.log('🌐 API Call: POST', url);
+      console.log('🔍 Exact URL being called:', url);
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(registrationData),
+      });
+      
+      console.log('📡 Response status:', response.status);
+      console.log('📡 Response ok:', response.ok);
+
+      const result = await response.json();
+      console.log('📨 API Response received:', result);
+
+      if (result.success) {
+        console.log('✅ Registration successful');
+        Alert.alert(
+          "Registration Successful", 
+          userData?.role === 'Reporter' 
+            ? "Your reporter account is pending approval. You can now log in."
+            : "You can now log in."
+        ); 
+        return true;
+      } else {
+        const message = result.message || "Registration failed.";
+        const errors = result.errors || [];
+        console.log('❌ Registration failed:', message);
+        console.log('❌ Validation errors:', errors);
+        
+        // Show detailed error message
+        const errorMessage = errors.length > 0 
+          ? `${message}\n\nDetails:\n• ${errors.join('\n• ')}` 
+          : message;
+          
+        Alert.alert("Registration Failed", errorMessage); 
+        return false;
+      }
+    } catch (error) {
+      console.error('💥 Registration error in App.js:', error);
+      Alert.alert("Registration Failed", "Network error. Please check your connection.");
+      return false;
+    }
   };
   const logout = () => setUser(null);
+  
+  const updateUser = (updatedData) => {
+    if (user) {
+      console.log('🔄 Updating user with data:', updatedData);
+      setUser(prevUser => {
+        const newUser = { ...prevUser, ...updatedData };
+        console.log('👤 User updated from:', prevUser, 'to:', newUser);
+        return newUser;
+      });
+      return true;
+    }
+    return false;
+  };
+
   const updateUserProfile = (updatedData) => { 
     if (user && mockUserDatabase[user.email]) {
       mockUserDatabase[user.email] = { ...mockUserDatabase[user.email], ...updatedData };
@@ -296,7 +428,7 @@ function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{ 
-        user, isLoading, login, register, logout, updateUserProfile, 
+        user, isLoading, login, register, logout, updateUser, updateUserProfile, 
         applyForReporter, getApplicationStatus, deleteAccount, reviewApplication,
         drafts, 
         submissions: submissions, 
@@ -334,7 +466,9 @@ const ProfileStack = () => (
   >
     <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
     <Stack.Screen name="ChangePassword" component={ChangePassword} options={{ title: 'Change Password' }} />
-    <Stack.Screen name="Notifications" component={Notifications} options={{ title: 'Notifications' }} />
+    <Stack.Screen name="NotificationsList" component={NotificationsList} options={{ title: 'My Notifications' }} />
+    <Stack.Screen name="ReporterNotifications" component={ReporterNotificationsScreen} options={{ title: 'Notifications' }} />
+    <Stack.Screen name="Notifications" component={Notifications} options={{ title: 'Notification Settings' }} />
     <Stack.Screen name="Privacy" component={Privacy} options={{ title: 'Privacy Settings' }} />
   </Stack.Navigator>
 );
@@ -372,7 +506,8 @@ const AdminDashboardStack = () => (
     }}
   >
     <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: 'Admin Dashboard' }} />
-    <Stack.Screen name="ReviewApplicationsScreen" component={ReviewApplicationsScreen} options={{ title: 'Review Reporter Applications' }} />
+    <Stack.Screen name="AdminNotifications" component={AdminNotificationsScreen} options={{ title: 'Admin Notifications' }} />
+    <Stack.Screen name="ReviewApplications" component={ReviewApplicationsScreen} options={{ title: 'Review Reporter Applications' }} />
     <Stack.Screen name="UserDetails" component={UserDetailsScreen} options={{ title: 'User Details' }} />
   </Stack.Navigator>
 );
@@ -415,7 +550,10 @@ import StatusBarComponent from './components/StatusBarComponent';
 
 const AppTabs = () => {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'Admin';
+  
+  // Use effectiveRole if available (for temporary user mode), otherwise use actual role
+  const currentRole = user?.effectiveRole || user?.role;
+  const isAdmin = currentRole === 'Admin';
   
   return (
     <View style={{ flex: 1 }}>
@@ -481,6 +619,7 @@ export default function App() {
 
 const RootNavigator = () => { 
   const { user, isLoading } = useAuth();
+  
   if (isLoading) return ( 
     <>
       <StatusBarComponent />
@@ -489,14 +628,43 @@ const RootNavigator = () => {
       </Stack.Navigator>
     </>
   );
+
+  // Check if user is a reporter with non-approved status and not in temporary user mode
+  const isUnapprovedReporter = user && 
+    user.role === 'Reporter' && 
+    user.reporterStatus && 
+    !['approved', 'active'].includes(user.reporterStatus.toLowerCase()) &&
+    !user.temporaryUserMode; // Don't show reporter status screen if in temp user mode
+
+  // Debug logging
+  if (user) {
+    console.log('🔍 User navigation check:', {
+      role: user.role,
+      reporterStatus: user.reporterStatus,
+      effectiveRole: user.effectiveRole,
+      temporaryUserMode: user.temporaryUserMode,
+      isUnapprovedReporter
+    });
+  }
+  
   return (
     <>
       <StatusBarComponent />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user ? <Stack.Screen name="AppTabs" component={AppTabs} /> : <>
+        {user ? (
+          isUnapprovedReporter ? (
+            <Stack.Screen name="ReporterStatus" component={ReporterStatusScreen} />
+          ) : (
+            <Stack.Screen name="AppTabs" component={AppTabs} />
+          )
+        ) : (
+          <>
             <Stack.Screen name="SplashInitial" component={SplashScreen} initialParams={{ isInitialLaunch: true }} />
             <Stack.Screen name="Auth" component={AuthStack} />
-          </>}
+          </>
+        )}
+        {/* Allow navigation to MainTabs from ReporterStatus */}
+        <Stack.Screen name="MainTabs" component={AppTabs} />
         <Stack.Screen
           name="ResourceRequestScreen"
           component={ResourceRequestScreen}

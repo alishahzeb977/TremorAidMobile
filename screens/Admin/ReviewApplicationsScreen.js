@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Image, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, ScrollView, Image, Dimensions, Alert, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
 import {
   Text,
   Card,
@@ -18,99 +18,11 @@ import {
 } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
-// Mock data for reporter applications
-const mockApplications = [
-  {
-    id: 'app1',
-    userId: '101',
-    name: 'Hassan Ahmed',
-    email: 'hassan.ahmed@example.com',
-    phone: '+92 301 5551234',
-    location: 'Rawalpindi, Pakistan',
-    appliedDate: '2025-05-22',
-    status: 'Pending',
-    profileImage: 'https://randomuser.me/api/portraits/men/41.jpg',
-    reason: 'I work as a civil engineer and have extensive experience assessing structural damage. I want to help my community by providing accurate damage assessments after earthquakes.',
-    experience: 'Civil Engineer with 5 years experience in structural integrity assessment.',
-    credentials: [
-      { name: 'Bachelor of Engineering', institution: 'UET Lahore', year: '2020' },
-      { name: 'Certified Building Inspector', institution: 'Pakistan Engineering Council', year: '2022' }
-    ],
-    sampleReports: 2
-  },
-  {
-    id: 'app2',
-    userId: '102',
-    name: 'Ayesha Khan',
-    email: 'ayesha.k@example.com',
-    phone: '+92 333 6662345',
-    location: 'Islamabad, Pakistan',
-    appliedDate: '2025-05-20',
-    status: 'Pending',
-    profileImage: 'https://randomuser.me/api/portraits/women/33.jpg',
-    reason: 'I am part of a local emergency response team and want to help coordinate relief efforts by providing accurate and timely damage reports.',
-    experience: 'Volunteer with Red Crescent for 3 years, emergency response training.',
-    credentials: [
-      { name: 'Emergency Response Certification', institution: 'Pakistan Red Crescent', year: '2023' },
-      { name: 'First Aid Instructor', institution: 'International Red Cross', year: '2024' }
-    ],
-    sampleReports: 3
-  },
-  {
-    id: 'app3',
-    userId: '103',
-    name: 'Tariq Mahmood',
-    email: 'tariq.m@example.com',
-    phone: '+92 321 7773456',
-    location: 'Lahore, Pakistan',
-    appliedDate: '2025-05-18',
-    status: 'Pending',
-    profileImage: 'https://randomuser.me/api/portraits/men/22.jpg',
-    reason: 'As a retired rescue worker, I have extensive experience in assessing damage and identifying unsafe structures. I want to contribute to the safety of my community.',
-    experience: 'Retired from Rescue 1122, 15 years of experience in disaster response.',
-    credentials: [
-      { name: 'Disaster Management Certificate', institution: 'National Disaster Management Authority', year: '2015' },
-      { name: 'Advanced Rescue Operations', institution: 'Punjab Emergency Service', year: '2018' }
-    ],
-    sampleReports: 1
-  },
-  {
-    id: 'app4',
-    userId: '104',
-    name: 'Nadia Fatima',
-    email: 'nadia.f@example.com',
-    phone: '+92 312 8884567',
-    location: 'Karachi, Pakistan',
-    appliedDate: '2025-05-15',
-    status: 'Pending',
-    profileImage: 'https://randomuser.me/api/portraits/women/55.jpg',
-    reason: 'I am a geologist who has studied the effects of earthquakes on different types of structures. I want to help provide scientific insight into damage assessment.',
-    experience: 'Geologist specializing in seismic impacts, 7 years of field experience.',
-    credentials: [
-      { name: 'PhD in Geology', institution: 'Karachi University', year: '2021' },
-      { name: 'GIS Mapping Certification', institution: 'ESRI Pakistan', year: '2023' }
-    ],
-    sampleReports: 4
-  },
-  {
-    id: 'app5',
-    userId: '105',
-    name: 'Imran Malik',
-    email: 'imran.m@example.com',
-    phone: '+92 345 9995678',
-    location: 'Peshawar, Pakistan',
-    appliedDate: '2025-05-10',
-    status: 'Pending',
-    profileImage: 'https://randomuser.me/api/portraits/men/67.jpg',
-    reason: 'As a construction contractor, I can identify structural damage and safety issues in buildings. I want to use my expertise to help those affected by earthquakes.',
-    experience: 'Building contractor with 10+ years of experience in construction and renovation.',
-    credentials: [
-      { name: 'Construction Management Diploma', institution: 'Technical Training Institute, Peshawar', year: '2015' },
-      { name: 'Building Safety Inspector Certificate', institution: 'Peshawar Development Authority', year: '2019' }
-    ],
-    sampleReports: 2
-  }
-];
+// API Configuration
+const API_BASE_URL = 'http://192.168.100.72:3000';
+
+// Default avatar for users without profile image
+const defaultAvatar = 'https://randomuser.me/api/portraits/lego/1.jpg';
 
 // Mock sample reports for applications
 const mockSampleReports = {
@@ -222,17 +134,86 @@ const mockSampleReports = {
   ]
 };
 
-const ReviewApplicationsScreen = ({ navigation }) => {
+const ReviewApplicationsScreen = ({ navigation, route }) => {
   const theme = useTheme();
-  const [applications, setApplications] = useState(mockApplications);
+  const [applications, setApplications] = useState([]);
   const [currentApplication, setCurrentApplication] = useState(null);
   const [isReviewDialogVisible, setIsReviewDialogVisible] = useState(false);
   const [isReportDialogVisible, setIsReportDialogVisible] = useState(false);
   const [currentSampleReport, setCurrentSampleReport] = useState(null);
   const [feedbackNotes, setFeedbackNotes] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // View a sample report from an applicant
+  // Get highlighted user ID from navigation params (from notification)
+  const highlightUserId = route?.params?.highlightUserId;
+
+  // Fetch all reporter applications from API
+  const fetchApplications = async () => {
+    try {
+      console.log('Fetching reporter applications...');
+      
+      // Get all users with userType 'reporter'
+      const response = await fetch(`${API_BASE_URL}/api/admin/users?userType=reporter&limit=100`);
+      const result = await response.json();
+      
+      if (result.success) {
+        // Map database users to application format
+        const mappedApplications = result.users.map(user => ({
+          id: user._id,
+          userId: user._id,
+          name: user.fullName,
+          email: user.email,
+          phone: user.phone || 'Not provided',
+          location: user.location || 'Not specified',
+          appliedDate: new Date(user.createdAt).toLocaleDateString(),
+          status: mapReporterStatus(user.reporterStatus),
+          profileImage: user.profileImage || defaultAvatar,
+          reason: user.reporterInfo?.purpose || 'No reason provided',
+          experience: user.reporterInfo?.experience || 'No experience provided',
+          idProofDetails: user.reporterInfo?.idProofDetails || 'No ID proof details',
+          idProofFile: user.reporterInfo?.idProofDocument || null,
+          createdAt: user.createdAt,
+          reviewNotes: user.reporterInfo?.reviewNotes,
+          sampleReports: 0 // Will be implemented later when we add report counting
+        }));
+        
+        setApplications(mappedApplications);
+        console.log(`Loaded ${mappedApplications.length} reporter applications`);
+      } else {
+        console.error('Failed to fetch applications:', result.error);
+        Alert.alert('Error', 'Failed to load applications');
+      }
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      Alert.alert('Error', 'Failed to connect to server');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  // Map database reporter status to display status
+  const mapReporterStatus = (dbStatus) => {
+    switch (dbStatus?.toLowerCase()) {
+      case 'approved':
+      case 'active':
+        return 'Approved';
+      case 'rejected':
+        return 'Rejected';
+      case 'pending':
+      default:
+        return 'Pending';
+    }
+  };
+
+  // Refresh applications
+  const handleRefresh = () => {
+    setRefreshing(true);
+    fetchApplications();
+  };
+
+  // View a sample report from an applicant (placeholder for now)
   const viewSampleReport = (applicationId, reportIndex) => {
     const reports = mockSampleReports[applicationId];
     if (reports && reports[reportIndex]) {
@@ -249,31 +230,61 @@ const ReviewApplicationsScreen = ({ navigation }) => {
   };
 
   // Process the application decision (approve/reject)
-  const processApplication = (approved) => {
+  const processApplication = async (approved) => {
     setLoading(true);
     
-    // Simulate API call delay
-    setTimeout(() => {
-      // Update the application status in our local state
-      const updatedApplications = applications.map(app => {
-        if (app.id === currentApplication.id) {
-          return {
-            ...app,
-            status: approved ? 'Approved' : 'Rejected',
-            feedbackNotes: feedbackNotes
-          };
-        }
-        return app;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/reporter-status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: currentApplication.userId,
+          status: approved ? 'approved' : 'rejected',
+          adminMessage: feedbackNotes || '',
+          adminEmail: 'alishahzeb977@gmail.com' // Admin email
+        }),
       });
+
+      const result = await response.json();
       
-      setApplications(updatedApplications);
-      setIsReviewDialogVisible(false);
+      if (result.success) {
+        Alert.alert(
+          'Success', 
+          `Application ${approved ? 'approved' : 'rejected'} successfully. The reporter will be notified.`
+        );
+        
+        // Refresh the applications list
+        fetchApplications();
+        setIsReviewDialogVisible(false);
+      } else {
+        Alert.alert('Error', result.error || 'Failed to update application status');
+      }
+    } catch (error) {
+      console.error('Error processing application:', error);
+      Alert.alert('Error', 'Failed to process application');
+    } finally {
       setLoading(false);
-      
-      // Show feedback to admin
-      alert(`Application ${approved ? 'approved' : 'rejected'} successfully.`);
-    }, 1000);
+    }
   };
+
+  // Load applications on component mount
+  useEffect(() => {
+    fetchApplications();
+  }, []);
+
+  // Handle navigation from notification to specific user
+  useEffect(() => {
+    if (highlightUserId && applications.length > 0) {
+      const targetApplication = applications.find(app => app.userId === highlightUserId);
+      if (targetApplication) {
+        // Automatically open the review dialog for the highlighted user
+        setCurrentApplication(targetApplication);
+        setIsReviewDialogVisible(true);
+      }
+    }
+  }, [highlightUserId, applications]);
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -284,8 +295,32 @@ const ReviewApplicationsScreen = ({ navigation }) => {
     }
   };
 
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Text style={[styles.loadingText, { color: theme.colors.onSurface }]}>
+          Loading reporter applications...
+        </Text>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView 
+      style={styles.container}
+      refreshControl={
+        <RefreshControl 
+          refreshing={refreshing} 
+          onRefresh={handleRefresh}
+          colors={[theme.colors.primary]}
+        />
+      }
+    >
       <View style={styles.header}>
         <MaterialCommunityIcons 
           name="clipboard-account" 
@@ -362,17 +397,19 @@ const ReviewApplicationsScreen = ({ navigation }) => {
                 <Text style={styles.sectionSubtitle}>Experience & Qualifications</Text>
                 <Paragraph style={styles.experienceText}>{application.experience}</Paragraph>
                 
-                <View style={styles.credentialsContainer}>
-                  {application.credentials.map((credential, index) => (
+                <Text style={styles.sectionSubtitle}>ID Proof Details</Text>
+                <Paragraph style={styles.idProofText}>{application.idProofDetails}</Paragraph>
+                
+                {application.idProofFile && (
+                  <View style={styles.idProofContainer}>
                     <Chip 
-                      key={index}
-                      style={styles.credentialChip}
-                      icon="school"
+                      style={styles.idProofChip}
+                      icon="file-document"
                     >
-                      {credential.name}, {credential.year}
+                      ID Document Attached
                     </Chip>
-                  ))}
-                </View>
+                  </View>
+                )}
                 
                 <Divider style={styles.divider} />
                 
@@ -445,18 +482,35 @@ const ReviewApplicationsScreen = ({ navigation }) => {
                   <Text style={styles.detailValue}>{application.location}</Text>
                 </View>
                 
-                {application.feedbackNotes && (
+                {application.reviewNotes && (
                   <>
                     <Divider style={styles.divider} />
                     <Text style={styles.sectionSubtitle}>Admin Feedback</Text>
-                    <Paragraph style={styles.feedbackText}>{application.feedbackNotes}</Paragraph>
+                    <Paragraph style={styles.feedbackText}>{application.reviewNotes}</Paragraph>
                   </>
                 )}
               </Card.Content>
               <Card.Actions>
                 <Button 
-                  onPress={() => reviewApplication(application)}
+                  onPress={() => {
+                    console.log('🔗 Navigating to UserDetails with data:', application);
+                    navigation.navigate('UserDetails', { 
+                      userId: application.userId,
+                      userType: 'reporter',
+                      applicationData: {
+                        ...application,
+                        // Ensure all required fields are present
+                        name: application.name || 'Unknown User',
+                        email: application.email || 'No email',
+                        phone: application.phone || 'No phone',
+                        location: application.location || 'Unknown location',
+                        status: application.status || 'Unknown',
+                        profileImage: application.profileImage || null
+                      }
+                    });
+                  }}
                   mode="outlined"
+                  icon="account-details"
                 >
                   View Details
                 </Button>
@@ -467,14 +521,24 @@ const ReviewApplicationsScreen = ({ navigation }) => {
 
       {/* Review Dialog */}
       <Portal>
-        <Dialog 
-          visible={isReviewDialogVisible} 
-          onDismiss={() => setIsReviewDialogVisible(false)}
-          style={styles.reviewDialog}
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}
         >
-          <Dialog.Title>Review Application</Dialog.Title>
-          <Dialog.Content>
-            {currentApplication && (
+          <Dialog 
+            visible={isReviewDialogVisible} 
+            onDismiss={() => setIsReviewDialogVisible(false)}
+            style={styles.reviewDialog}
+            dismissable={true}
+          >
+            <Dialog.Title style={styles.dialogTitle}>Review Application</Dialog.Title>
+            <Dialog.Content style={styles.dialogContent}>
+            <ScrollView 
+              showsVerticalScrollIndicator={true}
+              style={styles.dialogScrollView}
+              keyboardShouldPersistTaps="handled"
+            >
+              {currentApplication && (
               <View>
                 <View style={styles.reviewHeader}>
                   <Avatar.Image 
@@ -482,7 +546,9 @@ const ReviewApplicationsScreen = ({ navigation }) => {
                     source={{ uri: currentApplication.profileImage }} 
                   />
                   <View style={styles.reviewHeaderInfo}>
-                    <Title>{currentApplication.name}</Title>
+                    <Title style={styles.reviewTitle}>{currentApplication.name}</Title>
+                    <Text style={styles.reviewSubtitle}>{currentApplication.email}</Text>
+                    <Text style={styles.reviewSubtitle}>{currentApplication.phone}</Text>
                     <Text style={styles.reviewSubtitle}>{currentApplication.location}</Text>
                     <Chip 
                       mode="outlined" 
@@ -496,19 +562,46 @@ const ReviewApplicationsScreen = ({ navigation }) => {
                 
                 <Divider style={styles.divider} />
                 
-                <Text style={styles.reviewSectionTitle}>Feedback Notes</Text>
+                <Text style={styles.reviewSectionTitle}>Application Details</Text>
+                
+                <Text style={styles.fieldLabel}>Purpose:</Text>
+                <Text style={styles.fieldValue}>{currentApplication.reason}</Text>
+                
+                <Text style={styles.fieldLabel}>Experience:</Text>
+                <Text style={styles.fieldValue}>{currentApplication.experience}</Text>
+                
+                <Text style={styles.fieldLabel}>ID Proof Details:</Text>
+                <Text style={styles.fieldValue}>{currentApplication.idProofDetails}</Text>
+                
+                {currentApplication.idProofFile && (
+                  <>
+                    <Text style={styles.fieldLabel}>Attached Document:</Text>
+                    <Chip style={styles.documentChip} icon="file-document">
+                      ID Document Available
+                    </Chip>
+                  </>
+                )}
+                
+                <Divider style={styles.divider} />
+                
+                <Text style={styles.reviewSectionTitle}>Admin Feedback</Text>
                 <TextInput
                   mode="outlined"
                   multiline
-                  numberOfLines={4}
+                  numberOfLines={3}
                   placeholder="Enter feedback or notes about this application"
                   value={feedbackNotes}
                   onChangeText={setFeedbackNotes}
                   style={styles.feedbackInput}
                   disabled={currentApplication.status !== 'Pending' || loading}
+                  scrollEnabled={true}
+                  textAlignVertical="top"
+                  returnKeyType="done"
+                  blurOnSubmit={true}
                 />
               </View>
-            )}
+              )}
+            </ScrollView>
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setIsReviewDialogVisible(false)}>
@@ -536,6 +629,7 @@ const ReviewApplicationsScreen = ({ navigation }) => {
             )}
           </Dialog.Actions>
         </Dialog>
+        </KeyboardAvoidingView>
       </Portal>
 
       {/* Sample Report Dialog */}
@@ -668,13 +762,29 @@ const styles = StyleSheet.create({
   experienceText: {
     marginBottom: 8,
   },
-  credentialsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+  },
+  idProofText: {
+    fontStyle: 'italic',
+    backgroundColor: '#f0f8ff',
+    padding: 8,
+    borderRadius: 4,
+    marginBottom: 8,
+  },
+  idProofContainer: {
     marginTop: 8,
   },
-  credentialChip: {
-    margin: 4,
+  idProofChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#e3f2fd',
   },
   reasonText: {
     fontStyle: 'italic',
@@ -700,6 +810,24 @@ const styles = StyleSheet.create({
   },
   reviewDialog: {
     maxHeight: '80%',
+    maxWidth: '95%',
+    alignSelf: 'center',
+    margin: 10,
+  },
+  dialogTitle: {
+    textAlign: 'center',
+    fontSize: 20,
+    fontWeight: 'bold',
+    paddingBottom: 10,
+  },
+  dialogContent: {
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    maxHeight: 350,
+  },
+  dialogScrollView: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   reviewHeader: {
     flexDirection: 'row',
@@ -708,6 +836,30 @@ const styles = StyleSheet.create({
   reviewHeaderInfo: {
     marginLeft: 16,
     flex: 1,
+  },
+  reviewTitle: {
+    fontSize: 18,
+    marginBottom: 4,
+  },
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginTop: 12,
+    marginBottom: 4,
+    color: '#333',
+  },
+  fieldValue: {
+    fontSize: 14,
+    color: '#666',
+    backgroundColor: '#f8f9fa',
+    padding: 8,
+    borderRadius: 4,
+    marginBottom: 8,
+  },
+  documentChip: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    backgroundColor: '#e3f2fd',
   },
   reviewSubtitle: {
     fontSize: 14,
@@ -724,6 +876,8 @@ const styles = StyleSheet.create({
   },
   feedbackInput: {
     marginVertical: 8,
+    maxHeight: 120,
+    minHeight: 80,
   },
   feedbackText: {
     fontStyle: 'italic',

@@ -1,20 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  RefreshControl,
+  Alert
+} from 'react-native';
 import {
   Text,
-  Switch,
-  Divider,
+  Card,
   Button,
-  List,
-  Surface,
-  Headline,
-  RadioButton,
-  Portal,
-  Dialog,
-  Snackbar,
-  useTheme
+  Badge,
+  Divider,
+  IconButton,
+  useTheme,
+  Title,
+  Paragraph,
+  ActivityIndicator
 } from 'react-native-paper';
+import { useFocusEffect } from '@react-navigation/native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useAuth } from '../App';
+
+const API_BASE_URL = 'http://192.168.100.72:3000';
 
 const Notifications = ({ navigation }) => {
   const theme = useTheme();
