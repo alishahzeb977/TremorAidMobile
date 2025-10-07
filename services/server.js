@@ -1,6 +1,8 @@
 // Authentication API Server for TremorAid
+require('dotenv').config({ path: '../.env' });
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
 const authService = require('./authService');
 
 // Import cloudinary (now properly installed)
@@ -17,6 +19,20 @@ cloudinary.config({
 });
 
 console.log('✅ Cloudinary configured with cloud name:', process.env.CLOUDINARY_CLOUD_NAME || 'dfxxnld2y');
+
+// MongoDB connection with Mongoose
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://shahzeb:shahzeb@cluster0.vmqwa8t.mongodb.net/tremoraiddb?retryWrites=true&w=majority&appName=Cluster0';
+
+mongoose.connect(MONGODB_URI, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => {
+  console.log('✅ Connected to MongoDB via Mongoose');
+})
+.catch((error) => {
+  console.error('❌ MongoDB connection failed:', error.message);
+});
 
 // Middleware
 app.use(cors());
@@ -353,19 +369,24 @@ app.get('/api/admin/users', async (req, res) => {
   }
 });
 
-// Test database connection
-app.get('/api/test-db', async (req, res) => {
+// Simple health check for notifications system
+app.get('/api/test-notifications', async (req, res) => {
   try {
-    const { testConnection } = require('./connectionTest');
-    await testConnection();
+    console.log('🧪 Testing notifications system...');
+    const notificationService = new NotificationService();
+    const result = await notificationService.init();
+    await notificationService.close();
+    
     res.json({
       success: true,
-      message: 'Database connection successful'
+      message: 'Notifications system is working',
+      timestamp: new Date().toISOString()
     });
   } catch (error) {
+    console.error('❌ Notifications test failed:', error);
     res.status(500).json({
       success: false,
-      message: 'Database connection failed',
+      message: 'Notifications system failed',
       error: error.message
     });
   }
@@ -441,31 +462,48 @@ app.get('/api/notifications/:userEmail', async (req, res) => {
     const { userEmail } = req.params;
     const { limit = 20, unreadOnly = false } = req.query;
     
+    console.log('🔔 Getting notifications for:', userEmail);
+    console.log('📊 Query params - limit:', limit, 'unreadOnly:', unreadOnly);
+    
     if (!userEmail) {
+      console.log('❌ No user email provided');
       return res.status(400).json({
         success: false,
         message: 'User email is required'
       });
     }
 
+    console.log('🔧 Creating NotificationService...');
     const notificationService = new NotificationService();
+    
+    console.log('📡 Calling getUserNotifications...');
     const result = await notificationService.getUserNotifications(
       decodeURIComponent(userEmail), 
       parseInt(limit), 
       unreadOnly === 'true'
     );
+    
+    console.log('🔒 Closing NotificationService...');
     await notificationService.close();
+
+    console.log('✅ Notifications result:', {
+      success: result.success,
+      count: result.notifications?.length || 0
+    });
 
     if (result.success) {
       res.json(result);
     } else {
+      console.log('❌ NotificationService returned error:', result.error);
       res.status(400).json(result);
     }
   } catch (error) {
-    console.error('Get notifications error:', error);
+    console.error('❌ Get notifications error:', error);
+    console.error('❌ Stack trace:', error.stack);
     res.status(500).json({
       success: false,
-      message: 'Internal server error'
+      message: 'Internal server error',
+      error: error.message
     });
   }
 });
@@ -661,12 +699,24 @@ app.put('/api/admin/reporter-status', async (req, res) => {
   }
 });
 
+// ======================== RESOURCE REQUEST ROUTES ========================
+
+// Import resource request routes
+try {
+  const resourceRequestRoutes = require('../routes/resourceRequests');
+  app.use('/api/resource-requests', resourceRequestRoutes);
+  console.log('✅ Resource request routes loaded successfully');
+} catch (error) {
+  console.error('❌ Failed to load resource request routes:', error.message);
+}
+
 // Start server on all interfaces (0.0.0.0) to allow mobile access
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 TremorAid API Server running on port ${PORT}`);
   console.log(`📱 Health check: http://localhost:${PORT}/api/health`);
   console.log(`� Mobile access: http://192.168.56.1:${PORT}/api/health`);
   console.log(`�🔒 Auth endpoints available at http://localhost:${PORT}/api/auth`);
+  console.log(`🛠️ Resource requests: http://localhost:${PORT}/api/resource-requests`);
   console.log(`📱 For Android emulator: http://10.0.2.2:${PORT}/api/auth`);
 });
 

@@ -1,5 +1,5 @@
 // User Authentication Service for TremorAid
-require('dotenv').config();
+require('dotenv').config({ path: '../.env' });
 const bcrypt = require('bcryptjs');
 const { MongoClient } = require('mongodb');
 const NotificationService = require('./notificationService');

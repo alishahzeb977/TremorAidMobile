@@ -1,8 +1,8 @@
 // Basic MongoDB connection setup using the official driver
-require('dotenv').config();
+require('dotenv').config({ path: '../.env' });
 const { MongoClient } = require('mongodb');
 
-const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017';
+const uri = process.env.MONGODB_URI || 'mongodb+srv://shahzeb:shahzeb@cluster0.vmqwa8t.mongodb.net/tremoraiddb?retryWrites=true&w=majority&appName=Cluster0';
 const dbName = process.env.DB_NAME || 'tremoraiddb';
 
 let client;

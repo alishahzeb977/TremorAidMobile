@@ -1,5 +1,6 @@
 // Push Notification Service for TremorAid
-require('dotenv').config();
+// Push Notification Service for TremorAid
+require('dotenv').config({ path: '../.env' });
 const { MongoClient } = require('mongodb');
 
 // For production, you would use services like Firebase Cloud Messaging (FCM)
@@ -247,6 +248,192 @@ class NotificationService {
       return {
         success: false,
         error: error.message
+      };
+    }
+  }
+
+  // =================== RESOURCE REQUEST NOTIFICATIONS ===================
+
+  // Notify admin about new resource request
+  async notifyAdminNewResourceRequest(resourceRequest) {
+    try {
+      await this.init();
+      
+      // Get all admin users
+      const usersCollection = this.db.collection('users');
+      const admins = await usersCollection.find({ 
+        role: 'Admin',
+        isActive: { $ne: false }
+      }).toArray();
+
+      if (admins.length === 0) {
+        console.log('⚠️ No active admins found to notify about resource request');
+        return { success: true, notified: 0 };
+      }
+
+      const notifications = [];
+      
+      for (const admin of admins) {
+        const notificationData = {
+          type: 'resource_request_new',
+          title: 'New Resource Request',
+          message: `Reporter ${resourceRequest.contactPerson} has requested ${resourceRequest.type} resources in ${resourceRequest.location}`,
+          data: {
+            requestId: resourceRequest.requestId,
+            requestType: resourceRequest.type,
+            urgency: resourceRequest.urgency,
+            location: resourceRequest.location,
+            peopleAffected: resourceRequest.peopleAffected,
+            requesterName: resourceRequest.contactPerson,
+            requesterEmail: resourceRequest.requesterEmail,
+            createdAt: resourceRequest.createdAt
+          },
+          recipientEmail: admin.email,
+          recipientRole: 'Admin',
+          senderEmail: resourceRequest.requesterEmail,
+          senderRole: 'Reporter',
+          priority: resourceRequest.urgency === 'high' || resourceRequest.urgency === 'critical' ? 'high' : 'normal',
+          category: 'resource_management'
+        };
+
+        notifications.push(notificationData);
+      }
+
+      // Create all notifications
+      const results = await Promise.all(
+        notifications.map(notif => this.createNotification(notif))
+      );
+
+      const successCount = results.filter(result => result.success).length;
+      
+      console.log(`✅ Notified ${successCount}/${admins.length} admins about new resource request ${resourceRequest.requestId}`);
+      
+      return {
+        success: true,
+        notified: successCount,
+        total: admins.length
+      };
+
+    } catch (error) {
+      console.error('❌ Error notifying admins about resource request:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  // Notify reporter about admin response to their resource request
+  async notifyReporterResourceResponse(resourceRequest, newStatus, adminNotes = '') {
+    try {
+      await this.init();
+      
+      console.log('🔔 Creating notification for resource request response:');
+      console.log('  - Request:', resourceRequest?.requestId || resourceRequest?._id);
+      console.log('  - New Status:', newStatus);
+      console.log('  - Admin Notes:', adminNotes);
+
+      let statusMessage = '';
+      let notificationTitle = '';
+      
+      switch (newStatus) {
+        case 'approved':
+          statusMessage = 'Your resource request has been approved and is being processed.';
+          notificationTitle = 'Resource Request Approved';
+          break;
+        case 'rejected':
+          statusMessage = 'Your resource request has been reviewed and rejected.';
+          notificationTitle = 'Resource Request Rejected';
+          break;
+        case 'in_progress':
+          statusMessage = 'Your resource request is now in progress.';
+          notificationTitle = 'Resource Request In Progress';
+          break;
+        case 'completed':
+          statusMessage = 'Your resource request has been completed.';
+          notificationTitle = 'Resource Request Completed';
+          break;
+        case 'reviewing':
+          statusMessage = 'Your resource request is being reviewed by our team.';
+          notificationTitle = 'Resource Request Under Review';
+          break;
+        default:
+          statusMessage = `Your resource request status has been updated to ${newStatus}.`;
+          notificationTitle = 'Resource Request Updated';
+      }
+
+      if (adminNotes) {
+        statusMessage += ` Admin notes: ${adminNotes}`;
+      }
+
+      const notificationData = {
+        type: 'resource_request_response',
+        title: notificationTitle,
+        body: statusMessage,
+        message: statusMessage, // Keep both for compatibility
+        data: {
+          requestId: resourceRequest.requestId,
+          requestTitle: resourceRequest.title,
+          requestType: resourceRequest.type,
+          newStatus: newStatus,
+          adminNotes: adminNotes,
+          adminMessage: adminNotes, // For compatibility with notification screen
+          location: resourceRequest.location,
+          urgency: resourceRequest.urgency,
+          updatedAt: new Date().toISOString()
+        },
+        recipientEmail: resourceRequest.requesterEmail,
+        recipientRole: 'Reporter',
+        senderEmail: 'admin@tremorAid.com',
+        senderRole: 'Admin',
+        priority: ['approved', 'rejected', 'completed'].includes(newStatus) ? 'high' : 'normal',
+        category: 'resource_management'
+      };
+
+      const result = await this.createNotification(notificationData);
+      
+      if (result.success) {
+        console.log(`✅ Notified reporter ${resourceRequest.requesterEmail} about request ${resourceRequest.requestId} status: ${newStatus}`);
+      }
+      
+      return result;
+
+    } catch (error) {
+      console.error('❌ Error notifying reporter about resource response:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  // Get resource request notifications for a user
+  async getResourceRequestNotifications(userEmail, limit = 20, offset = 0) {
+    try {
+      await this.init();
+      const notificationsCollection = this.db.collection('notifications');
+      
+      const notifications = await notificationsCollection.find({
+        recipientEmail: userEmail,
+        category: 'resource_management'
+      })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .skip(offset)
+      .toArray();
+
+      return {
+        success: true,
+        notifications: notifications,
+        count: notifications.length
+      };
+
+    } catch (error) {
+      console.error('❌ Error fetching resource request notifications:', error);
+      return {
+        success: false,
+        error: error.message,
+        notifications: []
       };
     }
   }

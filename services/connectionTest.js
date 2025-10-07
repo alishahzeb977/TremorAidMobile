@@ -1,9 +1,9 @@
 // Simple MongoDB connection test
-require('dotenv').config();
+require('dotenv').config({ path: '../.env' });
 const { MongoClient } = require('mongodb');
 
 // Load configuration from environment variables
-const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017';
+const uri = process.env.MONGODB_URI || 'mongodb+srv://shahzeb:shahzeb@cluster0.vmqwa8t.mongodb.net/tremoraiddb?retryWrites=true&w=majority&appName=Cluster0';
 const dbName = process.env.DB_NAME || 'tremoraiddb';
 
 async function testConnection() {
