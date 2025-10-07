@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { FAB, Portal, Provider, Button, Card, Title, IconButton, Modal, List, Chip, Menu, useTheme, Divider } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../App';
-import { useNavigation } from '@react-navigation/native'; // Add this import
+import { useNavigation, useRoute } from '@react-navigation/native'; // Add useRoute
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
@@ -108,10 +108,17 @@ const mockMedicalTeams = [
 
 
 const MapScreen = () => {
-  const navigation = useNavigation(); // Add this line
+  const navigation = useNavigation();
+  const route = useRoute();
   const theme = useTheme();
   const { user } = useAuth();
   const [location, setLocation] = useState(null);
+  const [mapRegion, setMapRegion] = useState({
+    latitude: 30.3753, // Center of Pakistan (approximate)
+    longitude: 69.3451,
+    latitudeDelta: 10, // Show more of the country
+    longitudeDelta: 10,
+  });
   const [drawingMode, setDrawingMode] = useState(null); // 'zone' or null
   const [coordinates, setCoordinates] = useState([]);
   const [safeZones, setSafeZones] = useState([]);
@@ -151,6 +158,7 @@ const MapScreen = () => {
   const [addRouteModalVisible, setAddRouteModalVisible] = useState(false);
   const [mapRef, setMapRef] = useState(null);
   const [reportGenerationModalVisible, setReportGenerationModalVisible] = useState(false);
+  const [resourceRequestLocation, setResourceRequestLocation] = useState(null);
 
   const isAdmin = user && user.role === 'Admin';
   const canDrawAndShare = user && (user.role === 'Admin' || user.role === 'Reporter');
@@ -287,6 +295,38 @@ const MapScreen = () => {
         
         // Clear the distribution point params
         navigation.setParams({ updatedDistributionPoint: null });
+      }
+
+      // Check for center location (from resource request)
+      if (params?.centerLocation) {
+        console.log('Centering map on resource request location:', params.centerLocation);
+        
+        // Update map region to center on the request location
+        setMapRegion({
+          latitude: params.centerLocation.latitude,
+          longitude: params.centerLocation.longitude,
+          latitudeDelta: 0.01, // Zoom in closer for specific location
+          longitudeDelta: 0.01,
+        });
+
+        // Set the resource request location for marker display
+        if (params.showResourceRequest) {
+          setResourceRequestLocation({
+            coordinate: {
+              latitude: params.centerLocation.latitude,
+              longitude: params.centerLocation.longitude,
+            },
+            address: params.centerLocation.address,
+            requestType: params.requestType
+          });
+        }
+        
+        // Clear the params
+        navigation.setParams({ 
+          centerLocation: null, 
+          showResourceRequest: null, 
+          requestType: null 
+        });
       }
       
       // Check for updated medical team
@@ -672,12 +712,8 @@ const MapScreen = () => {
           <MapView
             ref={ref => setMapRef(ref)}
             style={styles.map}
-            initialRegion={{
-              latitude: 30.3753, // Center of Pakistan (approximate)
-              longitude: 69.3451,
-              latitudeDelta: 10, // Show more of the country
-              longitudeDelta: 10,
-            }}
+            region={mapRegion}
+            onRegionChangeComplete={setMapRegion}
             showsUserLocation={true}
             onPress={handleMapPress}
           >
@@ -692,6 +728,16 @@ const MapScreen = () => {
                 <MaterialCommunityIcons name="account" size={18} color="white" />
               </View>
             </Marker>
+
+            {/* Resource Request Location Marker */}
+            {resourceRequestLocation && (
+              <Marker
+                coordinate={resourceRequestLocation.coordinate}
+                title={`${resourceRequestLocation.requestType} Request`}
+                description={resourceRequestLocation.address}
+                pinColor="red"
+              />
+            )}
 
             {/* Drawing in progress - zone */}
             {coordinates.length > 0 && (

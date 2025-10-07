@@ -81,7 +81,16 @@ const getStyles = (theme) => StyleSheet.create({
   banner: {
     marginHorizontal: 16,
     marginTop: 10,
-    marginBottom: 20,
+    marginBottom: 16,
+    elevation: 6,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: -2,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 3.84,
+    borderRadius: 8,
   }
 });
 
@@ -92,8 +101,106 @@ const HomeScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      {/* Show banner when user is in temporary user mode */}
-      {user?.temporaryUserMode && (
+      {/* Header Section */}
+      <View style={styles.headerContainer}>
+        <Text style={styles.headerTitle}>TremorAid</Text>
+        <Text style={styles.headerSubtitle}>Earthquake Response Platform</Text>
+        <Text style={styles.welcomeText}>
+          Welcome back{user?.name ? `, ${user.name}` : ''}! Stay informed and help your community.
+        </Text>
+      </View>
+
+      {/* Main Content */}
+      <ScrollView contentContainerStyle={styles.contentContainer}>
+        {/* Quick Actions Card */}
+        <Card style={styles.card}>
+          <Card.Content>
+            <Title style={styles.cardTitle}>Quick Actions</Title>
+            <Paragraph style={styles.cardParagraph}>
+              Access key features and report earthquake damage
+            </Paragraph>
+            
+            <Button
+              mode="contained"
+              onPress={() => navigation.navigate('Map')}
+              style={styles.button}
+              icon="map-marker"
+              labelStyle={styles.buttonLabel}
+            >
+              View Earthquake Map
+            </Button>
+            
+            {(user?.role === 'Reporter' || user?.effectiveRole === 'Reporter') && !user?.temporaryUserMode && (
+              <Button
+                mode="outlined"
+                onPress={() => navigation.navigate('Reports')}
+                style={styles.button}
+                icon="file-document-outline"
+                labelStyle={styles.buttonLabel}
+              >
+                Submit Report
+              </Button>
+            )}
+            
+            <Button
+              mode="outlined"
+              onPress={() => navigation.navigate('ResourceRequestScreen')}
+              style={styles.button}
+              icon="help-circle"
+              labelStyle={styles.buttonLabel}
+            >
+              Request Resources
+            </Button>
+          </Card.Content>
+        </Card>
+
+        {/* Information Card */}
+        <Card style={styles.card}>
+          <Card.Content>
+            <Title style={styles.cardTitle}>Stay Informed</Title>
+            <Paragraph style={styles.cardParagraph}>
+              Get the latest updates and safety information
+            </Paragraph>
+            
+            <Button
+              mode="outlined"
+              onPress={() => navigation.navigate('Notifications')}
+              style={styles.button}
+              icon="bell-outline"
+              labelStyle={styles.buttonLabel}
+            >
+              View Notifications
+            </Button>
+          </Card.Content>
+        </Card>
+
+        {/* Emergency Card */}
+        <Card style={[styles.card, { borderColor: theme.colors.error, borderWidth: 1 }]}>
+          <Card.Content>
+            <Title style={[styles.cardTitle, { color: theme.colors.error }]}>Emergency</Title>
+            <Paragraph style={styles.cardParagraph}>
+              In case of emergency, contact local authorities
+            </Paragraph>
+            
+            <Text style={{ textAlign: 'center', fontSize: 18, fontWeight: 'bold', color: theme.colors.error }}>
+              Emergency Hotline: 1122
+            </Text>
+          </Card.Content>
+        </Card>
+
+      </ScrollView>
+
+      {/* Show banner at bottom when user has pending/unapproved reporter application */}
+      {(() => {
+        // Check multiple conditions for showing the reporter status banner
+        const hasReporterApplication = user?.reporterStatus && !['approved', 'active'].includes(user?.reporterStatus?.toLowerCase());
+        const isTemporaryUser = user?.temporaryUserMode;
+        const isPendingReporter = user?.role === 'Reporter' && (!user?.reporterStatus || user?.reporterStatus === 'pending');
+        
+        const shouldShowBanner = isTemporaryUser || hasReporterApplication || isPendingReporter;
+        
+        return shouldShowBanner;
+      })() && (
         <Banner
           visible={true}
           actions={[
@@ -106,12 +213,11 @@ const HomeScreen = ({ navigation }) => {
           style={styles.banner}
         >
           You're currently in User mode. Your Reporter application is {user?.reporterStatus || 'pending'}. 
-          {user?.reporterStatus && ['approved', 'active'].includes(user.reporterStatus.toLowerCase()) 
+          {user?.reporterStatus && ['approved', 'active'].includes(user?.reporterStatus?.toLowerCase()) 
             ? ' You can switch to Reporter mode in your Profile.' 
             : ' Please wait for approval.'}
         </Banner>
       )}
-
     </View>
   );
 }

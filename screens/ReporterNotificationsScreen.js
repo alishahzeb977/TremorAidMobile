@@ -37,7 +37,7 @@ const ReporterNotificationsScreen = ({ navigation }) => {
     const testServerConnection = async () => {
       try {
         console.log('🔗 Testing server connection...');
-        const response = await fetch('http://192.168.100.72:3000/api/test-db');
+        const response = await fetch('http://192.168.100.72:3000/api/health');
         const result = await response.json();
         console.log('📡 Server test result:', result);
       } catch (error) {
@@ -66,8 +66,19 @@ const ReporterNotificationsScreen = ({ navigation }) => {
         effectiveRole: user.effectiveRole
       });
       
-      const response = await fetch(`http://192.168.100.72:3000/api/notifications/${user.email}`);
+      const response = await fetch(`http://192.168.100.72:3000/api/notifications/${encodeURIComponent(user.email)}`);
       console.log('📡 Notification fetch response status:', response.status);
+      console.log('📡 Response headers:', response.headers);
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      console.log('📋 Content-Type:', contentType);
+      
+      if (!contentType || !contentType.includes('application/json')) {
+        const textResponse = await response.text();
+        console.error('❌ Expected JSON but got:', textResponse);
+        throw new Error('Server returned non-JSON response: ' + textResponse.substring(0, 100));
+      }
       
       const data = await response.json();
       console.log('📋 Notification data received:', data);
