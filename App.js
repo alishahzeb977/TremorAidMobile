@@ -4,7 +4,7 @@ import { useState, createContext, useContext, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Provider as PaperProvider, DefaultTheme, Appbar, Button } from 'react-native-paper';
+import { Provider as PaperProvider, DefaultTheme, Appbar, Button, IconButton } from 'react-native-paper';
 import { Alert, View, Text, StatusBar, Platform } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
@@ -348,7 +348,22 @@ const ReportStack = () => (
     screenOptions={{ headerStyle: { backgroundColor: theme.colors.primary }, headerTintColor: '#fff' }}
   >
     {/* Module 3 Screens - AI Damage Assessment (SubmitBuildingAI is now first) */}
-    <Stack.Screen name="SubmitBuildingAI" component={SubmitBuildingScreen} options={{ title: 'Submit Building for AI' }} />
+    <Stack.Screen 
+      name="SubmitBuildingAI" 
+      component={SubmitBuildingScreen} 
+      options={({ navigation }) => ({
+        title: 'Submit Building for AI',
+        headerBackTitleVisible: false,
+        headerLeft: () => (
+          <IconButton 
+            icon="arrow-left"
+            iconColor="#fff"
+            size={24}
+            onPress={() => navigation.goBack()}
+          />
+        ),
+      })} 
+    />
     <Stack.Screen name="ViewAIDamageList" component={ViewAIDamageListScreen} options={{ title: 'My AI Assessments' }} />
     <Stack.Screen name="AIDamageReportDetail" component={AIDamageReportDetailScreen} options={{ title: 'AI Assessment Detail' }} />
     <Stack.Screen name="GenerateDownloadReport" component={GenerateDownloadReportScreen} options={{ title: 'Generate AI Report PDF' }} />
@@ -363,6 +378,33 @@ const ReportStack = () => (
     <Stack.Screen name="MyDrafts" component={DraftReportsScreen} options={{ title: 'My Draft Reports' }} /> 
     <Stack.Screen name="MySubmissions" component={SubmissionHistoryScreen} options={{ title: 'My Submission History (All)' }} />
     <Stack.Screen name="OldDamageReportForm" component={DamageReportFormScreen} options={{ title: 'Old Damage Form (M2)' }} />
+  </Stack.Navigator>
+);
+
+// Probability Stack
+const ProbabilityStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen 
+      name="AftershockProbability" 
+      component={AftershockProbabilityScreen} 
+      options={({ navigation }) => ({
+        title: 'Aftershock Probability',
+        headerBackTitleVisible: false,
+        headerLeft: () => (
+          <IconButton 
+            icon="arrow-left"
+            iconColor="#fff"
+            size={24}
+            onPress={() => navigation.goBack()}
+          />
+        ),
+      })} 
+    />
   </Stack.Navigator>
 );
 
@@ -460,7 +502,7 @@ const AppTabs = () => {
             <Tab.Screen name="Home" component={AdminDashboardStack} />
             <Tab.Screen name="Requests" component={ResourceRequestScreen} />
             <Tab.Screen name="Map" component={MapScreen} />
-            <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />
+            <Tab.Screen name="Probability" component={ProbabilityStack} />
             <Tab.Screen name="Profile" component={ProfileStack} />
           </>
         ) : (
@@ -469,7 +511,7 @@ const AppTabs = () => {
             <Tab.Screen name="Home" component={HomeScreen} />
             <Tab.Screen name="Reports" component={ReportStack} />
             <Tab.Screen name="Map" component={MapScreen} />
-            <Tab.Screen name="Probability" component={AftershockProbabilityScreen} />
+            <Tab.Screen name="Probability" component={ProbabilityStack} />
             <Tab.Screen name="Profile" component={ProfileStack} />
           </>
         )}

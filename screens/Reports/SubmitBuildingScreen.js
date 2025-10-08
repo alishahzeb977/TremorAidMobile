@@ -102,10 +102,6 @@ const SubmitBuildingScreen = ({ navigation, route }) => {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Title style={styles.title}>
-          {draftToEdit ? "Edit AI Submission Draft" : "Submit Building for AI Assessment"}
-        </Title>
-
         <Card style={styles.mediaCard}>
           <Card.Content>
             <Title style={styles.mediaCardTitle}>Building Images ({buildingImages.length}/{MAX_IMAGES_AI})</Title>

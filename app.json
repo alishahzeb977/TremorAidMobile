@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "",
-    "slug": "",
+    "name": "TremorAid",
+    "slug": "tremoraid",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/logo-tremorAid.png",
@@ -20,7 +20,8 @@
         "foregroundImage": "./assets/logo-tremorAid.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.anonymous"
     },
     "web": {
       "favicon": "./assets/logo-tremorAid.png"

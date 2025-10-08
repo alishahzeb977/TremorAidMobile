@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { StyleSheet, View, ActivityIndicator, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { StyleSheet, View, ActivityIndicator, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import MapView, { Marker, Polygon, Circle, Callout, Polyline } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { FAB, Portal, Provider, Button, Card, Title, IconButton, Modal, List, Chip, Menu, useTheme, Divider } from 'react-native-paper';
@@ -11,7 +11,7 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import * as Print from 'expo-print';
 import * as MediaLibrary from 'expo-media-library';
-import { getAllEarthquakes, getEarthquakeMarkerColor } from '../services/earthquakeService';
+import { getAllEarthquakes, getEarthquakeMarkerColor, getAftershockPredictionsForAll } from '../services/earthquakeService';
 
 
 
@@ -156,29 +156,34 @@ const MapScreen = () => {
   const canDrawAndShare = user && (user.role === 'Admin' || user.role === 'Reporter');
 
   // Function to fetch earthquake data
-  const fetchEarthquakeData = useCallback(async (forceRefresh = false) => {
+  const fetchEarthquakeData = useCallback(async (forceRefresh = true) => {
     setIsEarthquakeLoading(true);
     setEarthquakeError(null);
     try {
+      // Step 1: Fetch earthquake data from USGS
       const earthquakes = await getAllEarthquakes(forceRefresh);
-      console.log(`Fetched ${earthquakes.length} earthquakes from USGS or cache`);
+      console.log(`Fetched ${earthquakes.length} earthquakes from USGS`);
       
-      // Transform to format compatible with our app
-      const transformedData = earthquakes.map(quake => ({
+      // Step 2: Transform to our app format
+      const transformedData = earthquakes.map((quake) => ({
         id: quake.id,
         title: quake.title,
         location: quake.location,
-        radius: Math.max(3000, quake.magnitude * EARTHQUAKE_RADIUS_MULTIPLIER), // Scale radius by magnitude
+        radius: Math.max(3000, quake.magnitude * EARTHQUAKE_RADIUS_MULTIPLIER),
         magnitude: quake.magnitude,
         intensity: getMagnitudeIntensity(quake.magnitude),
-        probability: getAftershockProbability(quake.magnitude, quake.time),
         color: quake.color,
         time: quake.time,
         place: quake.place,
-        depth: quake.depth
+        depth: quake.depth,
+        mag_type: 'mb' // Default value
       }));
       
-      setAftershockData(transformedData);
+      // Step 3: Get predictions for all earthquakes at once
+      console.log('Getting aftershock predictions for all earthquakes...');
+      const dataWithPredictions = await getAftershockPredictionsForAll(transformedData);
+      
+      setAftershockData(dataWithPredictions);
     } catch (error) {
       console.error('Error fetching earthquake data:', error);
       setEarthquakeError('Failed to load earthquake data. Please try again later.');
@@ -227,7 +232,7 @@ const MapScreen = () => {
       let loc = await Location.getCurrentPositionAsync({});
       setLocation(loc.coords);
       
-      // Fetch real earthquake data from USGS API or cache
+      // Fetch earthquake data from USGS API
       await fetchEarthquakeData();
       
       // Load resource data
@@ -806,7 +811,9 @@ const MapScreen = () => {
                       <Text style={styles.calloutSubtitle}>{new Date(item.time).toLocaleDateString()}</Text>
                       <Text style={styles.calloutDetail}>{item.place}</Text>
                       <Text style={styles.calloutDetail}>Depth: {item.depth}km</Text>
-                      <Text style={styles.calloutDetail}>Aftershock Probability: {(item.probability * 100).toFixed(0)}%</Text>
+                      <Text style={styles.calloutDetail}>
+                        Aftershock Risk: {item.predictionError ? 'Unavailable' : `${(item.probability * 100).toFixed(0)}% (${item.risk_level})`}
+                      </Text>
                       <Text style={styles.calloutAction}>Tap for details</Text>
                     </View>
                   </Callout>
@@ -1366,7 +1373,7 @@ const MapScreen = () => {
                             { 
                               width: `${(selectedMarker.occupancy/selectedMarker.capacity) * 100}%`,
                               backgroundColor: selectedMarker.occupancy/selectedMarker.capacity > 0.9 ? '#F44336' : 
-                                              selectedMarker.occupancy/selectedMarker.capacity > 0.7 ? '#FF9800' : '#4CAF50'
+                              selectedMarker.occupancy/selectedMarker.capacity > 0.7 ? '#FF9800' : '#4CAF50'
                             }
                           ]} 
                         />
@@ -1416,6 +1423,13 @@ const MapScreen = () => {
                   {selectedMarker.type === 'earthquake' && (
                     <>
                       <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Date:</Text>
+                        <Text style={styles.modalValue}>
+                          {new Date(selectedMarker.time).toLocaleString()}
+                        </Text>
+                      </View>
+                      
+                      <View style={styles.modalDetailRow}>
                         <Text style={styles.modalLabel}>Magnitude:</Text>
                         <Text style={[styles.modalValue, {
                           color: selectedMarker.magnitude >= 6.0 ? '#C62828' :
@@ -1425,26 +1439,7 @@ const MapScreen = () => {
                           {selectedMarker.magnitude.toFixed(1)}
                         </Text>
                       </View>
-                      
-                      <View style={styles.modalDetailRow}>
-                        <Text style={styles.modalLabel}>Date:</Text>
-                        <Text style={styles.modalValue}>
-                          {new Date(selectedMarker.time).toLocaleString()}
-                        </Text>
-                      </View>
-                      
-                      <View style={styles.modalDetailRow}>
-                        <Text style={styles.modalLabel}>Depth:</Text>
-                        <Text style={styles.modalValue}>{selectedMarker.depth} km</Text>
-                      </View>
-                      
-                      <View style={styles.modalDetailRow}>
-                        <Text style={styles.modalLabel}>Location:</Text>
-                        <Text style={styles.modalValue}>{selectedMarker.place}</Text>
-                      </View>
-                      
-                      <Text style={styles.modalSectionTitle}>Aftershock Risk Assessment</Text>
-                      
+
                       <View style={styles.modalDetailRow}>
                         <Text style={styles.modalLabel}>Intensity:</Text>
                         <Text style={[styles.modalValue, {
@@ -1455,50 +1450,60 @@ const MapScreen = () => {
                           {selectedMarker.intensity}
                         </Text>
                       </View>
-                      
-                      <View style={styles.modalDetailRow}>
-                        <Text style={styles.modalLabel}>Probability:</Text>
-                        <Text style={styles.modalValue}>
-                          {(selectedMarker.probability * 100).toFixed(0)}%
-                        </Text>
-                      </View>
-                      
+
                       <View style={styles.modalDetailRow}>
                         <Text style={styles.modalLabel}>Impact Radius:</Text>
                         <Text style={styles.modalValue}>
                           {(selectedMarker.radius / 1000).toFixed(1)} km
                         </Text>
                       </View>
+                                                         
+                      <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Depth:</Text>
+                        <Text style={styles.modalValue}>{selectedMarker.depth} km</Text>
+                      </View>
+                      
+                      <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Location:</Text>
+                        <Text style={styles.modalValue}>{selectedMarker.place}</Text>
+                      </View>
+
+                      <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Coordinates:</Text>
+                        <Text style={styles.modalValue}>
+                          {selectedMarker.location.latitude.toFixed(4)}, {selectedMarker.location.longitude.toFixed(4)}
+                        </Text>
+                      </View>
+                                                                 
+                      <Text style={styles.modalSectionTitle}>Aftershock Risk Assessment</Text>
+                                                             
+                      {selectedMarker.predictionError ? (
+                        <View style={styles.modalDetailRow}>
+                          <Text style={styles.modalLabel}>Prediction:</Text>
+                          <Text style={[styles.modalValue, { color: '#FF5722' }]}>
+                            Unable to connect to prediction server
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={styles.modalDetailRow}>
+                          <Text style={styles.modalLabel}>Aftershock Probability:</Text>
+                          <Text style={[styles.modalValue, {
+                            color: selectedMarker.risk_level === 'High' ? '#C62828' :
+                                   selectedMarker.risk_level === 'Medium' ? '#FF5722' : '#4CAF50'
+                          }]}>
+                            {(selectedMarker.probability * 100).toFixed(0)}% ({selectedMarker.risk_level})
+                          </Text>
+                        </View>
+                      )}
+                      
+                      
                     </>
                   )}
                   
-                  <View style={styles.modalDetailRow}>
-                    <Text style={styles.modalLabel}>Location:</Text>
-                    <Text style={styles.modalValue}>
-                      {selectedMarker.location.latitude.toFixed(4)}, {selectedMarker.location.longitude.toFixed(4)}
-                    </Text>
-                  </View>
+
                 </Card.Content>
                 <Card.Actions>
-                  {isAdmin && (
-                    <Button 
-                      icon="pencil" 
-                      onPress={() => {
-                        setDetailsModalVisible(false);
-                        // Navigate to edit screen based on resource type
-                        if (selectedMarker.type === 'shelter') {
-                          navigation.navigate('EditShelter', { shelter: selectedMarker });
-                        } else if (selectedMarker.type === 'distribution') {
-                          navigation.navigate('EditDistributionPoint', { distributionPoint: selectedMarker });
-                        } else if (selectedMarker.type === 'medical') {
-                          navigation.navigate('EditMedicalTeam', { medicalTeam: selectedMarker });
-                        }
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  )}
-                  <Button onPress={() => setDetailsModalVisible(false)}>Close</Button>
+                  <Button onPress={() => setDetailsModalVisible(false)} >Close</Button>
                 </Card.Actions>
               </Card>
             )}
@@ -1516,7 +1521,7 @@ const MapScreen = () => {
                     <TouchableOpacity
                       style={[
                         styles.resourceTypeButton,
-                        resourceType === 'shelter' && styles.resourceTypeButtonSelected
+                        resourceType === 'shelter' && styles.resourceTypeButtonSelected && {backgroundColor: theme.colors.primary}
                       ]}
                       onPress={() => setResourceType('shelter')}
                     >
@@ -1536,7 +1541,7 @@ const MapScreen = () => {
                     <TouchableOpacity
                       style={[
                         styles.resourceTypeButton,
-                        resourceType === 'distribution' && styles.resourceTypeButtonSelected
+                        resourceType === 'distribution' && styles.resourceTypeButtonSelected && {backgroundColor: theme.colors.primary}
                       ]}
                       onPress={() => setResourceType('distribution')}
                     >
@@ -1547,7 +1552,7 @@ const MapScreen = () => {
                       />
                       <Text style={[
                         styles.resourceTypeText,
-                        resourceType === 'distribution' && styles.resourceTypeTextSelected
+                        resourceType === 'distribution' && styles.resourceTypeTextSelected,
                       ]}>
                         Distribution
                       </Text>
@@ -1556,7 +1561,7 @@ const MapScreen = () => {
                     <TouchableOpacity
                       style={[
                         styles.resourceTypeButton,
-                        resourceType === 'medical' && styles.resourceTypeButtonSelected
+                        resourceType === 'medical' && styles.resourceTypeButtonSelected && {backgroundColor: theme.colors.primary}
                       ]}
                       onPress={() => setResourceType('medical')}
                     >
@@ -1579,8 +1584,8 @@ const MapScreen = () => {
                   </Text>
                 </Card.Content>
                 <Card.Actions>
-                  <Button onPress={() => setAddResourceModalVisible(false)}>Cancel</Button>
-                  <Button mode="contained" onPress={handleAddResource}>Add Resource</Button>
+                  <Button onPress={() => setAddResourceModalVisible(false)} textColor={theme.colors.primary}>Cancel</Button>
+                  <Button mode="contained" onPress={handleAddResource} buttonColor={theme.colors.primary}>Add Resource</Button>
                 </Card.Actions>
               </Card>
             </Modal>
@@ -1656,6 +1661,7 @@ const MapScreen = () => {
                     mode="outlined"
                     icon="clipboard-plus" 
                     onPress={() => navigation.navigate('ResourceRequestScreen')}
+                    textColor={theme.colors.primary}
                   >
                     Request Resources
                   </Button>
@@ -2009,6 +2015,7 @@ const MapScreen = () => {
                 <Button 
                   mode="outlined" 
                   onPress={() => setSituationDashboardVisible(false)}
+                  textColor={theme.colors.primary}
                 >
                   Close
                 </Button>

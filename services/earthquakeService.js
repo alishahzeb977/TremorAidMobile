@@ -11,6 +11,17 @@ const CACHE_VALID_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 // USGS Earthquake API endpoint
 const USGS_API_URL = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
 
+// // Clear earthquake cache
+// export const clearEarthquakeCache = async () => {
+//   try {
+//     await AsyncStorage.removeItem(EARTHQUAKE_CACHE_KEY);
+//     await AsyncStorage.removeItem(EARTHQUAKE_CACHE_TIMESTAMP_KEY);
+//     console.log('Earthquake cache cleared');
+//   } catch (error) {
+//     console.error('Error clearing earthquake cache:', error);
+//   }
+// };
+
 /**
  * Fetch earthquake data for Pakistan from the last 30 days
  * @param {boolean} forceRefresh - Whether to force a refresh from API
@@ -43,13 +54,22 @@ export const getAllEarthquakes = async (forceRefresh = false) => {
         format: 'geojson',
         starttime: startDate,
         endtime: endDate,
-        minmagnitude: 2.0, // Show earthquakes with magnitude 2.0+
+
         // Pakistan bounding box (approximate)
+        minmagnitude: 2.0, // Show earthquakes with magnitude 2.0+
         minlatitude: 23.7,
         maxlatitude: 37.1,
         minlongitude: 60.9,
         maxlongitude: 77.1,
-        // limit: 100
+
+        // //Earthquakes from all over the world
+        // minmagnitude: 4.0, // Show earthquakes with magnitude 4.0+
+        // minlatitude: -90,
+        // maxlatitude: 90,
+        // minlongitude: -180,
+        // maxlongitude: 180,
+        // limit: 200,
+        
       }
     });
     
@@ -144,6 +164,101 @@ const getCachedEarthquakeData = async () => {
   } catch (error) {
     console.error('Error retrieving cached earthquake data:', error);
     return null;
+  }
+};
+
+/**
+ * Get aftershock predictions for multiple earthquakes at once (optimized batch request)
+ * @param {Array} earthquakes - Array of earthquake objects
+ * @returns {Promise<Array>} - Array of earthquakes with predictions added
+ */
+export const getAftershockPredictionsForAll = async (earthquakes) => {
+  try {
+    console.log(`Getting batch predictions for ${earthquakes.length} earthquakes...`);
+    
+    // Prepare batch request data
+    const earthquakeData = earthquakes.map(quake => ({
+      magnitude: quake.magnitude,
+      depth: quake.depth,
+      longitude: quake.location.longitude,
+      latitude: quake.location.latitude,
+      mag_type: 'mb'
+    }));
+    
+    // Send batch request to server
+    const response = await axios.post('http://192.168.100.118:8000/predict-batch/', {
+      earthquakes: earthquakeData
+    });
+    
+    // Combine predictions with earthquake data
+    const predictionsWithData = earthquakes.map((quake, index) => ({
+      ...quake,
+      probability: response.data.predictions[index].aftershock_probability,
+      risk_level: response.data.predictions[index].risk_level,
+      predictionError: false
+    }));
+    
+    console.log(`Successfully got batch predictions for ${predictionsWithData.length} earthquakes`);
+    return predictionsWithData;
+    
+  } catch (error) {
+    console.error('Batch prediction failed, falling back to individual requests:', error);
+    
+    // Fallback to individual requests if batch fails
+    const predictions = await Promise.all(
+      earthquakes.map(async (quake) => {
+        try {
+          const response = await axios.post('http://192.168.100.118:8000/predict/', {
+            magnitude: quake.magnitude,
+            depth: quake.depth,
+            longitude: quake.location.longitude,
+            latitude: quake.location.latitude,
+            mag_type: 'mb'
+          });
+          return {
+            ...quake,
+            probability: response.data.aftershock_probability,
+            risk_level: response.data.risk_level,
+            predictionError: false
+          };
+        } catch (error) {
+          console.error(`Error getting prediction for earthquake ${quake.id}:`, error);
+          return {
+            ...quake,
+            probability: 0,
+            risk_level: 'Unknown',
+            predictionError: true
+          };
+        }
+      })
+    );
+    
+    return predictions;
+  }
+};
+
+/**
+ * Get aftershock prediction for a specific earthquake from our FastAPI server
+ * @param {Object} quake - Earthquake object with required properties
+ * @returns {Promise<Object>} - Prediction object with aftershock_probability and risk_level
+ */
+export const getAftershockPrediction = async (quake) => {
+  try {
+    const response = await axios.post('http://192.168.100.118:8000/predict/', {
+      magnitude: quake.magnitude,
+      depth: quake.depth,
+      longitude: quake.location.longitude,
+      latitude: quake.location.latitude,
+      mag_type: 'mb' // Default mag_type, can be enhanced later
+    });
+    return response.data; // { aftershock_probability, risk_level }
+  } catch (error) {
+    console.error('Error fetching aftershock prediction:', error);
+    return { 
+      aftershock_probability: 0, 
+      risk_level: 'Unknown',
+      error: true 
+    };
   }
 };
 
