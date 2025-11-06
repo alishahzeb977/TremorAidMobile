@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ScrollView } from 'react-native';
+import { StyleSheet, View, ScrollView, Alert } from 'react-native';
 import { Card, Title, Paragraph, Button, Text, Divider, Chip, Badge, DataTable, useTheme } from 'react-native-paper';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
+
+const API_BASE_URL = 'http://192.168.18.42:3000';
 
 const ResourceRequestDetailsScreen = () => {
   const navigation = useNavigation();
@@ -14,38 +16,38 @@ const ResourceRequestDetailsScreen = () => {
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   
-  // Mock request data (in a real app, you would fetch this from your API)
-  const mockRequest = {
-    id: 'req_001',
-    title: 'Water and Food Supplies',
-    type: 'supplies',
-    location: 'Islamabad F-8 Sector',
-    coordinates: { latitude: 33.7043, longitude: 73.0358 },
-    description: 'Urgent need for clean drinking water and ready-to-eat food for approximately 250 people affected by the recent earthquake. The community has been without proper supplies for 48 hours.',
-    urgency: 'high',
-    status: 'pending',
-    submitDate: '2023-05-17T08:30:00Z',
-    peopleAffected: '250',
-    contactPerson: 'Imran Ahmed',
-    contactPhone: '+92 300 1234567',
-    adminNotes: '',
-    items: [
-      { name: 'Bottled Water', quantity: '500', unit: 'bottles' },
-      { name: 'Rice', quantity: '100', unit: 'kg' },
-      { name: 'Canned Food', quantity: '200', unit: 'cans' },
-      { name: 'Baby Formula', quantity: '20', unit: 'boxes' }
-    ],
-    statusUpdates: [
-      { date: '2023-05-17T08:30:00Z', status: 'pending', note: 'Request submitted' }
-    ]
+  // Fetch resource request details from API
+  const fetchRequestDetails = async (requestId) => {
+    try {
+      setLoading(true);
+      console.log('🔍 Fetching request details for ID:', requestId);
+      
+      const response = await fetch(`${API_BASE_URL}/api/resource-requests/${requestId}`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('📦 Request details fetched:', data);
+        setRequest(data.data);
+      } else {
+        console.error('Failed to fetch request details:', response.status);
+        Alert.alert('Error', 'Failed to load request details');
+      }
+    } catch (error) {
+      console.error('Error fetching request details:', error);
+      Alert.alert('Error', 'Network error while loading request details');
+    } finally {
+      setLoading(false);
+    }
   };
   
   useEffect(() => {
-    // Simulate fetching the request data
-    setTimeout(() => {
-      setRequest(mockRequest);
-      setLoading(false);
-    }, 800);
+    const requestId = route.params?.requestId;
+    if (requestId) {
+      fetchRequestDetails(requestId);
+    } else {
+      Alert.alert('Error', 'No request ID provided');
+      navigation.goBack();
+    }
   }, [route.params?.requestId]);
   
   const isAdmin = user && user.role === 'Admin';
@@ -93,7 +95,7 @@ const ResourceRequestDetailsScreen = () => {
     }
   };
   
-  if (loading) {
+  if (loading || !request) {
     return (
       <View style={styles.loadingContainer}>
         <Text>Loading request details...</Text>
@@ -107,17 +109,17 @@ const ResourceRequestDetailsScreen = () => {
         <Card.Content>
           <View style={styles.headerRow}>
             <MaterialCommunityIcons 
-              name={getTypeIcon(request.type)} 
+              name={getTypeIcon(request.type || 'supplies')} 
               size={36} 
               color={theme.colors.primary} 
             />
             <View style={styles.headerTitleContainer}>
-              <Title style={styles.headerTitle}>{request.title}</Title>
+              <Title style={styles.headerTitle}>{request.title || 'Request Details'}</Title>
               <Chip 
-                style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status)}20` }]}
-                textStyle={{ color: getStatusColor(request.status) }}
+                style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status || 'pending')}20` }]}
+                textStyle={{ color: getStatusColor(request.status || 'pending') }}
               >
-                {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                {(request.status || 'pending').charAt(0).toUpperCase() + (request.status || 'pending').slice(1)}
               </Chip>
             </View>
           </View>
@@ -128,7 +130,7 @@ const ResourceRequestDetailsScreen = () => {
           </Paragraph>
           
           <Paragraph style={styles.submissionDate}>
-            Submitted on {new Date(request.submitDate).toLocaleDateString()} at {new Date(request.submitDate).toLocaleTimeString()}
+            Submitted on {new Date(request.createdAt || request.submitDate).toLocaleDateString()} at {new Date(request.createdAt || request.submitDate).toLocaleTimeString()}
           </Paragraph>
         </Card.Content>
       </Card>
@@ -140,44 +142,44 @@ const ResourceRequestDetailsScreen = () => {
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Type:</Text>
             <Text style={styles.detailValue}>
-              {request.type.charAt(0).toUpperCase() + request.type.slice(1)} Request
+              {(request.type || 'supplies').charAt(0).toUpperCase() + (request.type || 'supplies').slice(1)} Request
             </Text>
           </View>
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Urgency:</Text>
-            <View style={[styles.urgencyBadge, { backgroundColor: getUrgencyColor(request.urgency) }]}>
+            <View style={[styles.urgencyBadge, { backgroundColor: getUrgencyColor(request.urgency || 'medium') }]}>
               <Text style={styles.urgencyText}>
-                {request.urgency.charAt(0).toUpperCase() + request.urgency.slice(1)}
+                {(request.urgency || 'medium').charAt(0).toUpperCase() + (request.urgency || 'medium').slice(1)}
               </Text>
             </View>
           </View>
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>People Affected:</Text>
-            <Text style={styles.detailValue}>{request.peopleAffected}</Text>
+            <Text style={styles.detailValue}>{request.peopleAffected || 'N/A'}</Text>
           </View>
           
           <Divider style={styles.divider} />
           
           <Text style={styles.descriptionLabel}>Description:</Text>
-          <Text style={styles.description}>{request.description}</Text>
+          <Text style={styles.description}>{request.description || 'No description provided'}</Text>
           
           <Divider style={styles.divider} />
           
           <Text style={styles.contactTitle}>Contact Information</Text>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Name:</Text>
-            <Text style={styles.detailValue}>{request.contactPerson}</Text>
+            <Text style={styles.detailValue}>{request.contactPerson || 'N/A'}</Text>
           </View>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Phone:</Text>
-            <Text style={styles.detailValue}>{request.contactPhone}</Text>
+            <Text style={styles.detailValue}>{request.contactPhone || 'N/A'}</Text>
           </View>
         </Card.Content>
       </Card>
       
-      {request.type === 'supplies' && request.items.length > 0 && (
+      {request.type === 'supplies' && request.items && Array.isArray(request.items) && request.items.length > 0 && (
         <Card style={styles.card}>
           <Card.Content>
             <Title style={styles.sectionTitle}>Requested Items</Title>
@@ -189,13 +191,19 @@ const ResourceRequestDetailsScreen = () => {
                 <DataTable.Title>Unit</DataTable.Title>
               </DataTable.Header>
               
-              {request.items.map((item, index) => (
+              {request.items && request.items.length > 0 ? request.items.map((item, index) => (
                 <DataTable.Row key={index}>
                   <DataTable.Cell>{item.name}</DataTable.Cell>
                   <DataTable.Cell numeric>{item.quantity}</DataTable.Cell>
                   <DataTable.Cell>{item.unit}</DataTable.Cell>
                 </DataTable.Row>
-              ))}
+              )) : (
+                <DataTable.Row>
+                  <DataTable.Cell>No items specified</DataTable.Cell>
+                  <DataTable.Cell numeric>-</DataTable.Cell>
+                  <DataTable.Cell>-</DataTable.Cell>
+                </DataTable.Row>
+              )}
             </DataTable>
           </Card.Content>
         </Card>
@@ -233,7 +241,7 @@ const ResourceRequestDetailsScreen = () => {
         <Card.Content>
           <Title style={styles.sectionTitle}>Status Updates</Title>
           
-          {request.statusUpdates.map((update, index) => (
+          {request.statusUpdates && request.statusUpdates.length > 0 ? request.statusUpdates.map((update, index) => (
             <View key={index} style={styles.updateEntry}>
               <View style={styles.updateHeader}>
                 <Chip 
@@ -250,7 +258,11 @@ const ResourceRequestDetailsScreen = () => {
                 <Text style={styles.updateNote}>{update.note}</Text>
               )}
             </View>
-          ))}
+          )) : (
+            <View style={styles.updateEntry}>
+              <Text style={styles.noUpdatesText}>No status updates available</Text>
+            </View>
+          )}
         </Card.Content>
       </Card>
       
@@ -442,6 +454,12 @@ const styles = StyleSheet.create({
   },
   backButton: {
     flex: 1,
+  },
+  noUpdatesText: {
+    fontSize: 14,
+    color: '#757575',
+    fontStyle: 'italic',
+    textAlign: 'center',
   },
 });
 

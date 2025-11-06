@@ -1,0 +1,18 @@
+How to start the app
+
+1st step: 
+update the IPs in "update-all-ips.ps1", update the newIP by your current IP and the oldIP by the prior newIP.
+
+2nd step: open new tab in terminal
+cd server
+uvicorn main:app --host 0.0.0.0
+(current IP address added at required places in earthquakeService.js)
+
+
+3rd step: open a separate tab in terminal
+cd services
+node server.js
+
+4th step: open a separate tab in terminal
+cd TremorAid
+npx expo start

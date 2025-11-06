@@ -6,6 +6,8 @@ import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
 
+const API_BASE_URL = 'http://192.168.18.42:3000';
+
 const HandleResourceRequestScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
@@ -14,7 +16,7 @@ const HandleResourceRequestScreen = () => {
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState(null);
   const [response, setResponse] = useState({
-    status: route.params?.initialStatus || 'pending',
+    status: route.params?.initialStatus || 'approved',
     notes: '',
     assignedResources: [],
     estimatedFulfillmentDate: '',
@@ -23,85 +25,134 @@ const HandleResourceRequestScreen = () => {
   const [showResourceDialog, setShowResourceDialog] = useState(false);
   const [confirmDialogVisible, setConfirmDialogVisible] = useState(false);
 
-  // Mock resource data based on request type
-  const getAvailableResources = (type) => {
-    switch (type) {
-      case 'supplies':
-        return [
-          { id: 's1', name: 'Islamabad Supply Hub', type: 'distribution', distance: '3.2 km', available: true },
-          { id: 's2', name: 'NGO Relief Warehouse', type: 'distribution', distance: '5.6 km', available: true },
-          { id: 's3', name: 'Government Food Bank', type: 'distribution', distance: '8.1 km', available: false },
-        ];
-      case 'logistics':
-        return [
-          { id: 'l1', name: 'Transport Unit 1', type: 'vehicle', distance: '2.7 km', available: true },
-          { id: 'l2', name: 'Heavy Equipment Team', type: 'equipment', distance: '6.3 km', available: true },
-          { id: 'l3', name: 'Volunteer Driver Pool', type: 'personnel', distance: '4.8 km', available: false },
-        ];
-      case 'shelter':
-        return [
-          { id: 'sh1', name: 'Islamabad Community Center', type: 'shelter', distance: '2.1 km', available: true },
-          { id: 'sh2', name: 'School Gymnasium', type: 'shelter', distance: '4.5 km', available: true },
-          { id: 'sh3', name: 'Tent City Setup', type: 'shelter', distance: '3.9 km', available: false },
-        ];
-      case 'medical':
-        return [
-          { id: 'm1', name: 'Medical Team Alpha', type: 'personnel', distance: '1.8 km', available: true },
-          { id: 'm2', name: 'First Aid Supplies', type: 'supplies', distance: '3.3 km', available: true },
-          { id: 'm3', name: 'Mobile Clinic', type: 'vehicle', distance: '7.2 km', available: false },
-        ];
-      default:
-        return [];
+  // Check for nearby resource centers within 4km radius
+  const checkNearbyResourceCenters = async (coordinates, requestType) => {
+    try {
+      console.log('🔍 Checking for nearby resource centers:', { coordinates, requestType });
+      
+      // Mock resource centers data (from MapScreen)
+      const mockResourceCenters = {
+        medical: [
+          { id: 'mt1', name: 'Rapid Response Unit 1', location: { latitude: 33.6944, longitude: 73.0579 } },
+          { id: 'mt2', name: 'Mobile Clinic Team', location: { latitude: 34.0351, longitude: 71.5149 } },
+        ],
+        shelter: [
+          { id: 'sh1', name: 'Islamabad Community Center', location: { latitude: 33.6924, longitude: 73.0479 } },
+          { id: 'sh2', name: 'Rawalpindi Public School', location: { latitude: 33.5951, longitude: 73.0469 } },
+        ],
+        supplies: [
+          { id: 'dp1', name: 'Islamabad Distribution Center', location: { latitude: 33.6844, longitude: 73.0479 } },
+          { id: 'dp2', name: 'Lahore Distribution Hub', location: { latitude: 31.5304, longitude: 74.3487 } },
+        ],
+        logistics: [
+          { id: 'dp1', name: 'Islamabad Distribution Center', location: { latitude: 33.6844, longitude: 73.0479 } },
+          { id: 'dp2', name: 'Lahore Distribution Hub', location: { latitude: 31.5304, longitude: 74.3487 } },
+        ]
+      };
+
+      // Calculate distance between two coordinates (Haversine formula)
+      const calculateDistance = (lat1, lon1, lat2, lon2) => {
+        const R = 6371; // Earth's radius in kilometers
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c; // Distance in kilometers
+      };
+
+      // Find resources within 4km radius
+      const centersForType = mockResourceCenters[requestType] || [];
+      const nearbyResources = centersForType.filter(center => {
+        const distance = calculateDistance(
+          coordinates.latitude,
+          coordinates.longitude,
+          center.location.latitude,
+          center.location.longitude
+        );
+        return distance <= 4; // Within 4km radius
+      });
+
+      console.log('📍 Found nearby resources:', nearbyResources);
+      return nearbyResources;
+      
+    } catch (error) {
+      console.error('Error checking nearby resources:', error);
+      return [];
     }
   };
 
-  // Mock request data
-  const mockRequest = {
-    id: 'req_001',
-    title: 'Water and Food Supplies',
-    type: 'supplies',
-    location: 'Islamabad F-8 Sector',
-    coordinates: { latitude: 33.7043, longitude: 73.0358 },
-    description: 'Urgent need for clean drinking water and food for approximately 250 people affected by the recent earthquake. The community has been without proper supplies for 48 hours.',
-    urgency: 'high',
-    status: 'pending',
-    submitDate: '2023-05-17T08:30:00Z',
-    peopleAffected: '250',
-    reporterId: 'user123',
-    reporterName: 'Imran Ahmed',
-    reporterContact: '+92 300 1234567',
-    items: [
-      { name: 'Bottled Water', quantity: '500', unit: 'bottles' },
-      { name: 'Rice', quantity: '100', unit: 'kg' },
-      { name: 'Canned Food', quantity: '200', unit: 'cans' },
-      { name: 'Baby Formula', quantity: '20', unit: 'boxes' }
-    ],
-    statusUpdates: [
-      { date: '2023-05-17T08:30:00Z', status: 'pending', note: 'Request submitted' }
-    ]
+  // Mock resource data - will be replaced with real API
+  const getMockAvailableResources = (type) => {
+    // This matches the checkNearbyResourceCenters data
+    const mockData = {
+      supplies: [
+        { id: 'dp1', name: 'Islamabad Distribution Center', type: 'distribution', distance: '2.1 km', available: true },
+        { id: 'dp2', name: 'Lahore Distribution Hub', type: 'distribution', distance: '5.6 km', available: true },
+      ],
+      shelter: [
+        { id: 'sh1', name: 'Islamabad Community Center', type: 'shelter', distance: '2.1 km', available: true },
+        { id: 'sh2', name: 'Rawalpindi Public School', type: 'shelter', distance: '4.5 km', available: true },
+      ],
+      medical: [
+        { id: 'mt1', name: 'Rapid Response Unit 1', type: 'personnel', distance: '1.8 km', available: true },
+        { id: 'mt2', name: 'Mobile Clinic Team', type: 'personnel', distance: '3.3 km', available: true },
+      ],
+      logistics: [
+        { id: 'dp1', name: 'Islamabad Distribution Center', type: 'distribution', distance: '2.7 km', available: true },
+        { id: 'dp2', name: 'Lahore Distribution Hub', type: 'distribution', distance: '6.3 km', available: true },
+      ]
+    };
+    return mockData[type] || [];
+  };
+
+  // Fetch resource request details from API
+  const fetchRequestDetails = async (requestId) => {
+    try {
+      setLoading(true);
+      console.log('🔍 Fetching request details for admin handling:', requestId);
+      
+      const response = await fetch(`${API_BASE_URL}/api/resource-requests/${requestId}`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('📦 Admin request details fetched:', data);
+        const requestData = data.data;
+        setRequest(requestData);
+        
+        // Initialize response status from current request status
+        setResponse(prev => ({
+          ...prev,
+          status: requestData.status === 'pending' ? 'approved' : requestData.status || 'approved'
+        }));
+        
+        // Check for nearby resources if coordinates exist
+        if (requestData.coordinates?.latitude && requestData.coordinates?.longitude) {
+          // TODO: Replace with actual resource center API call
+          // For now, we'll show the request location only
+          setMapResources([]);
+        }
+      } else {
+        console.error('Failed to fetch request details:', response.status);
+        Alert.alert('Error', 'Failed to load request details');
+      }
+    } catch (error) {
+      console.error('Error fetching request details:', error);
+      Alert.alert('Error', 'Network error while loading request details');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    // Simulate loading the request
-    setLoading(true);
-    setTimeout(() => {
-      setRequest(mockRequest);
-      setLoading(false);
-      
-      // Set up nearby resources on the map
-      const resources = getAvailableResources(mockRequest.type);
-      const resourceMarkers = resources.map(resource => ({
-        id: resource.id,
-        name: resource.name,
-        coordinates: {
-          latitude: mockRequest.coordinates.latitude + (Math.random() * 0.02 - 0.01),
-          longitude: mockRequest.coordinates.longitude + (Math.random() * 0.02 - 0.01),
-        },
-        type: resource.type,
-        available: resource.available
-      }));
-      setMapResources(resourceMarkers);
-    }, 1000);
+    const requestId = route.params?.requestId;
+    if (requestId) {
+      fetchRequestDetails(requestId);
+    } else {
+      Alert.alert('Error', 'No request ID provided');
+      navigation.goBack();
+    }
   }, [route.params?.requestId]);
 
   const isAdmin = user && user.role === 'Admin';
@@ -123,24 +174,112 @@ const HandleResourceRequestScreen = () => {
     });
   };
 
-  const handleSubmitResponse = () => {
-    // In a real app, you would send the response to the backend
-    if (response.status !== 'pending' && !response.notes) {
-      Alert.alert('Error', 'Please provide notes for the reporter when approving, rejecting, or completing a request.');
+  const handleAddResourcePress = async () => {
+    // Check if request has coordinates
+    if (!request.coordinates?.latitude || !request.coordinates?.longitude) {
+      Alert.alert(
+        'Location Required',
+        'Cannot find nearby resources without location coordinates. Please ensure the request has location data.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    // Check for nearby resource centers
+    const nearbyResources = await checkNearbyResourceCenters(request.coordinates, request.type);
+    
+    if (nearbyResources.length === 0) {
+      Alert.alert(
+        'No Resource Centers Found',
+        `No ${request.type} centers found within 4km of the request location. Would you like to create a new resource center on the map?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Create Center', 
+            onPress: () => {
+              // Navigate to map screen centered on request location
+              navigation.navigate('Map', {
+                centerLocation: {
+                  latitude: request.coordinates.latitude,
+                  longitude: request.coordinates.longitude,
+                  address: request.location
+                },
+                showResourceRequest: true,
+                requestType: request.type
+              });
+            }
+          }
+        ]
+      );
+    } else {
+      // Show available resources
+      setShowResourceDialog(true);
+    }
+  };
+
+  const handleSubmitResponse = async (skipConfirmation = false) => {
+    // Validation
+    if (response.status === 'rejected' && !response.notes) {
+      Alert.alert('Error', 'Please provide notes explaining why the request is being rejected.');
       return;
     }
     
-    if (response.status === 'approved' && response.assignedResources.length === 0) {
+    if (response.status === 'approved' && response.assignedResources.length === 0 && !skipConfirmation) {
       setConfirmDialogVisible(true);
       return;
     }
-    
-    // Simulate successful response submission
-    Alert.alert(
-      'Success',
-      'Request has been updated successfully',
-      [{ text: 'OK', onPress: () => navigation.goBack() }]
-    );
+
+    try {
+      setLoading(true);
+      const requestId = request?.requestId || route.params?.requestId;
+      
+      console.log('📤 Submitting admin response for request:', requestId);
+      console.log('📋 Response data:', response);
+      
+      const responsePayload = {
+        status: response.status,
+        adminNotes: response.notes,
+        adminEmail: user?.email || 'admin@tremorAid.com',
+        adminName: user?.name || 'Admin',
+        // Only include adminId if it's a valid ObjectId format
+        ...(user?.id && user.id.length === 24 && /^[0-9a-fA-F]{24}$/.test(user.id) ? { adminId: user.id } : {}),
+        estimatedFulfillmentDate: response.estimatedFulfillmentDate,
+        assignedResources: response.assignedResources
+      };
+
+      const apiResponse = await fetch(`${API_BASE_URL}/api/resource-requests/admin/respond/${requestId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(responsePayload)
+      });
+
+      if (apiResponse.ok) {
+        const result = await apiResponse.json();
+        console.log('✅ Admin response submitted successfully:', result);
+        
+        Alert.alert(
+          'Success',
+          'Request has been updated successfully',
+          [{ 
+            text: 'OK', 
+            onPress: () => {
+              // Navigate back and refresh the resource requests
+              navigation.navigate('ResourceRequestScreen', { refresh: true });
+            }
+          }]
+        );
+      } else {
+        const errorData = await apiResponse.json();
+        Alert.alert('Error', errorData.message || 'Failed to update request');
+      }
+    } catch (error) {
+      console.error('Error submitting admin response:', error);
+      Alert.alert('Error', 'Network error while updating request');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const getStatusColor = (status) => {
@@ -177,7 +316,7 @@ const HandleResourceRequestScreen = () => {
     }
   };
 
-  if (loading) {
+  if (loading || !request) {
     return (
       <View style={styles.loadingContainer}>
         <Text>Loading request details...</Text>
@@ -214,20 +353,20 @@ const HandleResourceRequestScreen = () => {
         <Card.Content>
           <View style={styles.headerRow}>
             <View style={styles.headerTitleContainer}>
-              <Title style={styles.headerTitle}>{request.title}</Title>
+              <Title style={styles.headerTitle}>{request.title || 'Request Details'}</Title>
               <Chip 
-                style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status)}20` }]}
-                textStyle={{ color: getStatusColor(request.status) }}
+                style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status || 'pending')}20` }]}
+                textStyle={{ color: getStatusColor(request.status || 'pending') }}
               >
-                {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                {(request.status || 'pending').charAt(0).toUpperCase() + (request.status || 'pending').slice(1)}
               </Chip>
             </View>
           </View>
           
           <Paragraph style={styles.requestMeta}>
-            {request.type.charAt(0).toUpperCase() + request.type.slice(1)} request • 
-            {request.urgency === 'high' ? ' High urgency • ' : request.urgency === 'medium' ? ' Medium urgency • ' : ' Low urgency • '}
-            Submitted {new Date(request.submitDate).toLocaleDateString()}
+            {(request.type || 'supplies').charAt(0).toUpperCase() + (request.type || 'supplies').slice(1)} request • 
+            {(request.urgency || 'medium') === 'high' ? ' High urgency • ' : (request.urgency || 'medium') === 'medium' ? ' Medium urgency • ' : ' Low urgency • '}
+            Submitted {new Date(request.createdAt || request.submitDate || new Date()).toLocaleDateString()}
           </Paragraph>
         </Card.Content>
       </Card>
@@ -238,28 +377,28 @@ const HandleResourceRequestScreen = () => {
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Location:</Text>
-            <Text style={styles.detailValue}>{request.location}</Text>
+            <Text style={styles.detailValue}>{request.location || 'Location not provided'}</Text>
           </View>
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Reporter:</Text>
-            <Text style={styles.detailValue}>{request.reporterName}</Text>
+            <Text style={styles.detailValue}>{request.contactPerson || request.reporterName || 'N/A'}</Text>
           </View>
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Contact:</Text>
-            <Text style={styles.detailValue}>{request.reporterContact}</Text>
+            <Text style={styles.detailValue}>{request.contactPhone || request.reporterContact || 'N/A'}</Text>
           </View>
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>People Affected:</Text>
-            <Text style={styles.detailValue}>{request.peopleAffected}</Text>
+            <Text style={styles.detailValue}>{request.peopleAffected || 'N/A'}</Text>
           </View>
           
           <Divider style={styles.divider} />
           
           <Text style={styles.descriptionLabel}>Description:</Text>
-          <Text style={styles.description}>{request.description}</Text>
+          <Text style={styles.description}>{request.description || 'No description provided'}</Text>
           
           {request.items && request.items.length > 0 && (
             <>
@@ -284,40 +423,58 @@ const HandleResourceRequestScreen = () => {
         <Card.Content>
           <Title style={styles.sectionTitle}>Location</Title>
           
-          <View style={styles.mapContainer}>
-            <MapView
-              style={styles.map}
-              initialRegion={{
-                latitude: request.coordinates.latitude,
-                longitude: request.coordinates.longitude,
-                latitudeDelta: 0.05,
-                longitudeDelta: 0.05,
-              }}
-            >
-              {/* Request location marker */}
-              <Marker
-                coordinate={request.coordinates}
-                pinColor="red"
-                title={request.location}
-                description={`${request.type} request`}
-              />
+          {/* Show map only if coordinates are available */}
+          {request.coordinates && request.coordinates.latitude && request.coordinates.longitude ? (
+            <>
+              <View style={styles.mapContainer}>
+                <MapView
+                  style={styles.map}
+                  initialRegion={{
+                    latitude: request.coordinates.latitude,
+                    longitude: request.coordinates.longitude,
+                    latitudeDelta: 0.05,
+                    longitudeDelta: 0.05,
+                  }}
+                >
+                  {/* Request location marker */}
+                  <Marker
+                    coordinate={{
+                      latitude: request.coordinates.latitude,
+                      longitude: request.coordinates.longitude,
+                    }}
+                    pinColor="red"
+                    title={request.location || 'Request Location'}
+                    description={`${request.type || 'Resource'} request by ${request.contactPerson || 'Reporter'}`}
+                  />
+                </MapView>
+              </View>
               
-              {/* Available resources markers */}
-              {mapResources.map(resource => (
-                <Marker
-                  key={resource.id}
-                  coordinate={resource.coordinates}
-                  pinColor={resource.available ? "green" : "gray"}
-                  title={resource.name}
-                  description={`${resource.type} (${resource.available ? 'Available' : 'Unavailable'})`}
+              <Paragraph style={styles.mapNote}>
+                Red marker shows the exact location of this resource request
+              </Paragraph>
+            </>
+          ) : (
+            <>
+              <View style={styles.noMapContainer}>
+                <MaterialCommunityIcons 
+                  name="map-marker-off" 
+                  size={48} 
+                  color="#757575" 
+                  style={styles.noMapIcon}
                 />
-              ))}
-            </MapView>
-          </View>
-          
-          <Paragraph style={styles.mapNote}>
-            The map shows the request location and nearby available resources
-          </Paragraph>
+                <Text style={styles.noMapText}>
+                  Location coordinates not available
+                </Text>
+                <Text style={styles.locationFallback}>
+                  {request.location || 'Location not provided'}
+                </Text>
+              </View>
+              
+              <Paragraph style={styles.mapNote}>
+                Location information is not available for this request
+              </Paragraph>
+            </>
+          )}
         </Card.Content>
       </Card>
 
@@ -331,11 +488,7 @@ const HandleResourceRequestScreen = () => {
             value={response.status}
           >
             <View style={styles.radioRow}>
-              <RadioButton.Item label="Pending" value="pending" />
               <RadioButton.Item label="Approve" value="approved" />
-            </View>
-            <View style={styles.radioRow}>
-              <RadioButton.Item label="Complete" value="completed" />
               <RadioButton.Item label="Reject" value="rejected" />
             </View>
           </RadioButton.Group>
@@ -387,10 +540,10 @@ const HandleResourceRequestScreen = () => {
               <Button
                 mode="outlined"
                 icon="plus"
-                onPress={() => setShowResourceDialog(true)}
+                onPress={handleAddResourcePress}
                 style={styles.addResourceButton}
               >
-                Add Resource
+                Add Resource Center
               </Button>
             </>
           )}
@@ -421,7 +574,7 @@ const HandleResourceRequestScreen = () => {
           <Dialog.Title>Available Resources</Dialog.Title>
           <Dialog.Content>
             <ScrollView style={styles.dialogScrollView}>
-              {getAvailableResources(request.type).map(resource => (
+              {getMockAvailableResources(request.type).map(resource => (
                 <List.Item
                   key={resource.id}
                   title={resource.name}
@@ -468,11 +621,8 @@ const HandleResourceRequestScreen = () => {
             <Button 
               onPress={() => {
                 setConfirmDialogVisible(false);
-                Alert.alert(
-                  'Success',
-                  'Request has been updated successfully',
-                  [{ text: 'OK', onPress: () => navigation.goBack() }]
-                );
+                // Actually submit the response without resources
+                handleSubmitResponse(true);
               }}
             >
               Continue
@@ -630,6 +780,30 @@ const styles = StyleSheet.create({
   },
   accessDeniedActions: {
     justifyContent: 'center',
+  },
+  noMapContainer: {
+    height: 200,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    marginTop: 8,
+    padding: 16,
+  },
+  noMapIcon: {
+    marginBottom: 12,
+  },
+  noMapText: {
+    fontSize: 16,
+    color: '#757575',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  locationFallback: {
+    fontSize: 14,
+    color: '#333',
+    textAlign: 'center',
+    fontWeight: 'bold',
   },
 });
 

@@ -33,7 +33,7 @@ const DeleteAccountScreen = ({ navigation }) => {
     return (
       <View style={[styles.container, {backgroundColor: theme.colors.background}]}>
         <Text>No user logged in.</Text>
-         <Button onPress={() => navigation.navigate('Auth')}>Go to Login</Button>
+         <Button onPress={() => navigation.navigate('AuthFlow')}>Go to Login</Button>
       </View>
     );
   }

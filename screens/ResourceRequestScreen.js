@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ScrollView, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, ScrollView, TouchableOpacity, Alert, RefreshControl } from 'react-native';
 import { Card, Title, Paragraph, Button, Text, TextInput, RadioButton, Chip, List, FAB, Divider, useTheme, SegmentedButtons } from 'react-native-paper';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as Location from 'expo-location';
 import { getStatusBarHeight } from '../components/StatusBarComponent';
+
+const API_BASE_URL = 'http://192.168.18.42:3000';
 
 // Define the static styles that don't depend on theme
 const baseStyles = StyleSheet.create({
@@ -168,6 +170,14 @@ const baseStyles = StyleSheet.create({
   statusChip: {
     height: 28,
   },
+  chipContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  respondedChip: {
+    height: 24,
+  },
   dateText: {
     color: '#757575',
   },
@@ -203,6 +213,7 @@ const baseStyles = StyleSheet.create({
 
 const ResourceRequestScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const theme = useTheme();
   const { user } = useAuth();
   
@@ -254,6 +265,7 @@ const ResourceRequestScreen = () => {
   };
   
   const [activeTab, setActiveTab] = useState('create'); // 'create' or 'history'
+  const [adminTab, setAdminTab] = useState('pending'); // 'pending' or 'managed' for admin view
   const [requestType, setRequestType] = useState('supplies'); // 'supplies', 'logistics', 'shelter', or 'medical'
   const [requestData, setRequestData] = useState({
     title: '',
@@ -266,63 +278,75 @@ const ResourceRequestScreen = () => {
     items: []
   });
   const [currentLocation, setCurrentLocation] = useState(null);
-  
-  // Mock data for request history
-  const [requestHistory, setRequestHistory] = useState([
-    {
-      id: 'req_001',
-      title: 'Water and Food Supplies',
-      type: 'supplies',
-      location: 'Islamabad F-8 Sector',
-      urgency: 'high',
-      status: 'pending',
-      submitDate: '2023-05-17T08:30:00Z',
-      peopleAffected: '250',
-      adminNotes: ''
-    },
-    {
-      id: 'req_002',
-      title: 'Medical Supplies for First Aid',
-      type: 'supplies',
-      location: 'Islamabad G-7 Sector',
-      urgency: 'medium',
-      status: 'approved',
-      submitDate: '2023-05-16T14:20:00Z',
-      peopleAffected: '100',
-      adminNotes: 'Supplies will be delivered on May 18th'
-    },
-    {
-      id: 'req_003',
-      title: 'Transportation for Evacuees',
-      type: 'logistics',
-      location: 'Rawalpindi Saddar',
-      urgency: 'high',
-      status: 'completed',
-      submitDate: '2023-05-15T10:45:00Z',
-      peopleAffected: '75',
-      adminNotes: 'Transportation provided on May 16th'
-    },
-    {
-      id: 'req_004',
-      title: 'Temporary Shelter Request',
-      type: 'shelter',
-      location: 'Islamabad F-10 Sector',
-      urgency: 'high',
-      status: 'rejected',
-      submitDate: '2023-05-14T16:15:00Z',
-      peopleAffected: '150',
-      adminNotes: 'Area already has sufficient shelter capacity at Islamabad Community Center'
-    }
-  ]);
+  const [requestHistory, setRequestHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Check user roles specifically
-  const isReporter = user && user.role === 'Reporter';
-  const isAdmin = user && user.role === 'Admin';
+  // Check user roles specifically - use effective role for temporary user mode
+  const currentRole = user?.effectiveRole || user?.role;
+  const isReporter = user && currentRole === 'Reporter' && !user?.temporaryUserMode;
+  const isAdmin = user && currentRole === 'Admin';
+
+  // Fetch resource requests from API
+  const fetchResourceRequests = async () => {
+    // Ensure requestHistory is always an array
+    if (!Array.isArray(requestHistory)) {
+      setRequestHistory([]);
+    }
+    try {
+      setLoading(true);
+      const endpoint = isAdmin ? 
+        `${API_BASE_URL}/api/resource-requests` : 
+        `${API_BASE_URL}/api/resource-requests/user/${encodeURIComponent(user.email)}`;
+      
+      console.log('🔗 Fetching from endpoint:', endpoint);
+      const response = await fetch(endpoint);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('📦 Fetched resource requests:', data);
+        // Ensure we always set an array - API returns data in 'data' field
+        const requestsArray = data.data || data.requests || (Array.isArray(data) ? data : []);
+        setRequestHistory(requestsArray);
+      } else {
+        console.error('Failed to fetch resource requests:', response.status);
+        Alert.alert('Error', 'Failed to load resource requests');
+        setRequestHistory([]); // Ensure it's an empty array on error
+      }
+    } catch (error) {
+      console.error('Error fetching resource requests:', error);
+      Alert.alert('Error', 'Network error while loading requests');
+      setRequestHistory([]); // Ensure it's an empty array on error
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle pull-to-refresh
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchResourceRequests();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     // For admin users, force the activeTab to 'history' to show requests list
     if (isAdmin) {
       setActiveTab('allRequests');
+    }
+
+    // Fetch resource requests if user is logged in
+    if (user && (isAdmin || isReporter)) {
+      fetchResourceRequests();
+    }
+
+    // Handle refresh parameter from navigation
+    if (route.params?.refresh) {
+      fetchResourceRequests();
+      // Clear the refresh parameter to prevent infinite refresh
+      navigation.setParams({ refresh: false });
     }
 
     (async () => {
@@ -356,7 +380,7 @@ const ResourceRequestScreen = () => {
         }
       }
     })();
-  }, [isAdmin]);
+  }, [isAdmin, user, route.params?.refresh]);
 
   const handleAddItem = () => {
     // Add a new empty item to the items array
@@ -378,53 +402,128 @@ const ResourceRequestScreen = () => {
     setRequestData({ ...requestData, items: updatedItems });
   };
 
-  const handleSubmitRequest = () => {
+  const getCurrentLocation = async () => {
+    try {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Location permission is needed to get your current location');
+        return;
+      }
+
+      setLocationLoading(true);
+      let location = await Location.getCurrentPositionAsync({});
+      setCurrentLocation(location);
+      
+      // Get address from coordinates
+      try {
+        let addresses = await Location.reverseGeocodeAsync({
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude
+        });
+        
+        if (addresses && addresses.length > 0) {
+          const address = addresses[0];
+          const locationString = [
+            address.street,
+            address.district,
+            address.city,
+            address.region,
+            address.country
+          ].filter(Boolean).join(', ');
+          
+          setRequestData(prev => ({ ...prev, location: locationString }));
+          Alert.alert('Success', 'Current location has been set');
+        }
+      } catch (error) {
+        console.log('Error getting address:', error);
+        Alert.alert('Error', 'Could not get address from coordinates');
+      }
+    } catch (error) {
+      console.error('Error getting location:', error);
+      Alert.alert('Error', 'Could not get current location');
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  const handleSubmitRequest = async () => {
     // Validate form
     if (!requestData.title || !requestData.location) {
-      alert('Please fill out all required fields');
+      Alert.alert('Validation Error', 'Please fill out all required fields');
       return;
     }
 
-    // Create a new request with a unique ID
-    const newRequest = {
-      id: `req_${Date.now()}`,
-      title: requestData.title,
-      type: requestType,
-      location: requestData.location,
-      description: requestData.description,
-      urgency: requestData.urgency,
-      status: 'pending',
-      submitDate: new Date().toISOString(),
-      peopleAffected: requestData.peopleAffected,
-      contactPerson: requestData.contactPerson,
-      contactPhone: requestData.contactPhone,
-      items: requestData.items,
-      adminNotes: ''
-    };
+    try {
+      setSubmitting(true);
 
-    // Add to history
-    setRequestHistory([newRequest, ...requestHistory]);
+      // Prepare request payload
+      const requestPayload = {
+        title: requestData.title,
+        type: requestType,
+        location: requestData.location,
+        description: requestData.description,
+        urgency: requestData.urgency,
+        peopleAffected: parseInt(requestData.peopleAffected) || 0,
+        contactPerson: requestData.contactPerson || user?.name || '',
+        contactPhone: requestData.contactPhone,
+        requesterEmail: user.email,
+        items: requestData.items.filter(item => item.name.trim() !== ''), // Only include non-empty items
+        // Include coordinates if available
+        coordinates: currentLocation ? {
+          latitude: currentLocation.coords.latitude,
+          longitude: currentLocation.coords.longitude
+        } : null
+      };
 
-    // Reset form
-    setRequestData({
-      title: '',
-      description: '',
-      location: '',
-      urgency: 'medium',
-      peopleAffected: '',
-      contactPerson: user?.name || '',
-      contactPhone: '',
-      items: []
-    });
+      const response = await fetch(`${API_BASE_URL}/api/resource-requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestPayload)
+      });
 
-    // Show success and switch to history tab
-    alert('Request submitted successfully');
-    setActiveTab('history');
+      if (response.ok) {
+        const result = await response.json();
+        
+        // Reset form
+        setRequestData({
+          title: '',
+          description: '',
+          location: '',
+          urgency: 'medium',
+          peopleAffected: '',
+          contactPerson: user?.name || '',
+          contactPhone: '',
+          items: []
+        });
+
+        // Refresh the request history
+        await fetchResourceRequests();
+
+        // Show success and switch to history tab
+        Alert.alert('Success', 'Resource request submitted successfully!');
+        setActiveTab('history');
+      } else {
+        const errorData = await response.json();
+        Alert.alert('Error', errorData.message || 'Failed to submit resource request');
+      }
+    } catch (error) {
+      console.error('Error submitting resource request:', error);
+      Alert.alert('Error', 'Network error while submitting request');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // All other functions remain the same...
   
-  // For admins, show a different interface with all requests list
+  // Filter requests based on admin tab selection
+  const filteredAdminRequests = adminTab === 'pending' 
+    ? requestHistory.filter(req => req.status === 'pending')
+    : requestHistory.filter(req => req.status !== 'pending');
+
+  // For admins, show a different interface with tabbed requests list
   if (isAdmin) {
     return (
       <View style={styles.container}>
@@ -433,16 +532,69 @@ const ResourceRequestScreen = () => {
             <TouchableOpacity onPress={() => navigation.goBack()}>
               <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
             </TouchableOpacity>
-            <Title style={styles.adminTitle}>All Resource Requests</Title>
+            <Title style={styles.adminTitle}>Resource Requests</Title>
           </View>
         </View>
+
+        {/* Admin Tabs */}
+        <SegmentedButtons
+          value={adminTab}
+          onValueChange={setAdminTab}
+          buttons={[
+            {
+              value: 'pending',
+              label: `Pending (${requestHistory.filter(req => req.status === 'pending').length})`,
+              icon: 'clock-outline'
+            },
+            {
+              value: 'managed',
+              label: `Managed (${requestHistory.filter(req => req.status !== 'pending').length})`,
+              icon: 'check-circle-outline'
+            },
+          ]}
+          style={styles.segmentedButtons}
+        />
         
-        <ScrollView style={styles.adminRequestList}>
-          {requestHistory.map(request => (
+        <ScrollView 
+          style={styles.adminRequestList}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[theme.colors.primary]}
+              progressBackgroundColor="#ffffff"
+            />
+          }
+        >
+          {loading ? (
+            <Card style={styles.emptyCard}>
+              <Card.Content>
+                <Text style={styles.emptyText}>
+                  Loading resource requests...
+                </Text>
+              </Card.Content>
+            </Card>
+          ) : filteredAdminRequests.length === 0 ? (
+            <Card style={styles.emptyCard}>
+              <Card.Content>
+                <Text style={styles.emptyText}>
+                  {adminTab === 'pending' ? 'No pending requests.' : 'No managed requests.'}
+                </Text>
+              </Card.Content>
+            </Card>
+          ) : (filteredAdminRequests && Array.isArray(filteredAdminRequests) ? filteredAdminRequests : []).map((request, index) => (
             <Card 
-              key={request.id} 
+              key={`admin-${request.requestId || request._id || request.id || index}`} 
               style={styles.historyCard}
-              onPress={() => navigation.navigate('HandleResourceRequest', { requestId: request.id })}
+              onPress={() => {
+                if (adminTab === 'pending') {
+                  // Allow handling only for pending requests
+                  navigation.navigate('HandleResourceRequest', { requestId: request.requestId || request._id || request.id });
+                } else {
+                  // For managed requests, navigate to view-only details
+                  navigation.navigate('ResourceRequestDetails', { requestId: request.requestId || request._id || request.id });
+                }
+              }}
             >
               <Card.Content>
                 <View style={styles.requestHeader}>
@@ -460,20 +612,32 @@ const ResourceRequestScreen = () => {
                 </View>
                 
                 <View style={styles.requestDetails}>
-                  <Chip 
-                    style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status)}20` }]}
-                    textStyle={{ color: getStatusColor(request.status) }}
-                  >
-                    {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
-                  </Chip>
+                  <View style={styles.chipContainer}>
+                    <Chip 
+                      style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status)}20` }]}
+                      textStyle={{ color: getStatusColor(request.status) }}
+                    >
+                      {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                    </Chip>
+                    {adminTab === 'managed' && (request.adminNotes || request.adminResponse?.notes) && (
+                      <Chip 
+                        style={[styles.respondedChip, { backgroundColor: '#4CAF5020' }]}
+                        textStyle={{ color: '#4CAF50' }}
+                        icon="check-circle"
+                        compact
+                      >
+                        Responded
+                      </Chip>
+                    )}
+                  </View>
                   <Text style={styles.dateText}>
-                    {new Date(request.submitDate).toLocaleDateString()}
+                    {new Date(request.createdAt || request.submitDate).toLocaleDateString()}
                   </Text>
                 </View>
                 
                 <View style={styles.requestExtras}>
                   <Text style={styles.peopleAffectedText}>
-                    People affected: <Text style={styles.peopleAffectedCount}>{request.peopleAffected}</Text>
+                    People affected: <Text style={styles.peopleAffectedCount}>{request.peopleAffected || 'N/A'}</Text>
                   </Text>
                   <Chip 
                     style={[styles.urgencyChip, { 
@@ -489,17 +653,28 @@ const ResourceRequestScreen = () => {
               <Card.Actions>
                 <Button
                   icon="eye"
-                  onPress={() => navigation.navigate('ResourceRequestDetails', { requestId: request.id })}
+                  onPress={() => navigation.navigate('ResourceRequestDetails', { requestId: request.requestId || request._id || request.id })}
                 >
                   View Details
                 </Button>
-                <Button
-                  mode="contained"
-                  icon="hand-extended"
-                  onPress={() => navigation.navigate('HandleResourceRequest', { requestId: request.id })}
-                >
-                  Handle Request
-                </Button>
+                {adminTab === 'pending' && (
+                  <Button
+                    mode="contained"
+                    icon="hand-extended"
+                    onPress={() => navigation.navigate('HandleResourceRequest', { requestId: request.requestId || request._id || request.id })}
+                  >
+                    Handle Request
+                  </Button>
+                )}
+                {adminTab === 'managed' && request.adminNotes && (
+                  <Button
+                    mode="outlined"
+                    icon="message-text"
+                    onPress={() => Alert.alert('Admin Response', request.adminNotes)}
+                  >
+                    View Response
+                  </Button>
+                )}
               </Card.Actions>
             </Card>
           ))}
@@ -676,10 +851,12 @@ const ResourceRequestScreen = () => {
                 style={styles.input}
                 right={
                   <TextInput.Icon 
-                    icon="map-marker" 
-                    onPress={() => navigation.navigate('Map')}
+                    icon={locationLoading ? "loading" : "crosshairs-gps"} 
+                    onPress={getCurrentLocation}
+                    disabled={locationLoading}
                   />
                 }
+                placeholder="Enter location or tap GPS icon for current location"
               />
               
               <View style={styles.formRow}>
@@ -794,14 +971,26 @@ const ResourceRequestScreen = () => {
                 mode="contained"
                 onPress={handleSubmitRequest}
                 style={styles.submitButton}
+                loading={submitting}
+                disabled={submitting}
               >
-                Submit Request
+                {submitting ? 'Submitting...' : 'Submit Request'}
               </Button>
             </Card.Actions>
           </Card>
         </ScrollView>
       ) : (
-        <ScrollView style={styles.historyContainer}>
+        <ScrollView 
+          style={styles.historyContainer}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[theme.colors.primary]}
+              progressBackgroundColor="#ffffff"
+            />
+          }
+        >
           <View style={styles.historyHeader}>
             <Title style={styles.historyTitle}>Resource Request History</Title>
             <Text style={styles.historySubtitle}>
@@ -809,7 +998,15 @@ const ResourceRequestScreen = () => {
             </Text>
           </View>
           
-          {requestHistory.length === 0 ? (
+          {loading ? (
+            <Card style={styles.emptyCard}>
+              <Card.Content>
+                <Text style={styles.emptyText}>
+                  Loading resource requests...
+                </Text>
+              </Card.Content>
+            </Card>
+          ) : requestHistory.length === 0 ? (
             <Card style={styles.emptyCard}>
               <Card.Content>
                 <Text style={styles.emptyText}>
@@ -818,11 +1015,11 @@ const ResourceRequestScreen = () => {
               </Card.Content>
             </Card>
           ) : (
-            requestHistory.map(request => (
+            (requestHistory && Array.isArray(requestHistory) ? requestHistory : []).map((request, index) => (
               <Card 
-                key={request.id} 
+                key={`reporter-${request.requestId || request._id || request.id || index}`} 
                 style={styles.historyCard}
-                onPress={() => navigation.navigate('ResourceRequestDetails', { requestId: request.id })}
+                onPress={() => navigation.navigate('ResourceRequestDetails', { requestId: request.requestId || request._id || request.id })}
               >
                 <Card.Content>
                   <View style={styles.requestHeader}>
@@ -840,28 +1037,40 @@ const ResourceRequestScreen = () => {
                   </View>
                   
                   <View style={styles.requestDetails}>
-                    <Chip 
-                      style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status)}20` }]}
-                      textStyle={{ color: getStatusColor(request.status) }}
-                    >
-                      {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
-                    </Chip>
+                    <View style={styles.chipContainer}>
+                      <Chip 
+                        style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status)}20` }]}
+                        textStyle={{ color: getStatusColor(request.status) }}
+                      >
+                        {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                      </Chip>
+                      {(request.adminNotes || request.adminResponse?.notes) && (
+                        <Chip 
+                          style={[styles.respondedChip, { backgroundColor: '#4CAF5020' }]}
+                          textStyle={{ color: '#4CAF50' }}
+                          icon="check-circle"
+                          compact
+                        >
+                          Admin Responded
+                        </Chip>
+                      )}
+                    </View>
                     <Text style={styles.dateText}>
-                      {new Date(request.submitDate).toLocaleDateString()}
+                      {new Date(request.createdAt || request.submitDate).toLocaleDateString()}
                     </Text>
                   </View>
                   
-                  {request.adminNotes ? (
+                  {(request.adminNotes || request.adminResponse?.notes) ? (
                     <View style={styles.notesContainer}>
                       <Text style={styles.notesLabel}>Admin Notes:</Text>
-                      <Text style={styles.notesText}>{request.adminNotes}</Text>
+                      <Text style={styles.notesText}>{request.adminNotes || request.adminResponse?.notes}</Text>
                     </View>
                   ) : null}
                 </Card.Content>
                 <Card.Actions>
                   <Button
                     icon="chevron-right"
-                    onPress={() => navigation.navigate('ResourceRequestDetails', { requestId: request.id })}
+                    onPress={() => navigation.navigate('ResourceRequestDetails', { requestId: request.requestId || request._id || request.id })}
                   >
                     Details
                   </Button>
