@@ -49,7 +49,7 @@ const AdminNotificationsScreen = ({ navigation }) => {
       
       console.log('Fetching notifications for admin:', adminEmail);
 
-      const response = await fetch(`http://192.168.18.42:3000/api/notifications/${adminEmail}`);
+      const response = await fetch(`http://192.168.18.27:3000/api/notifications/${adminEmail}`);
       const data = await response.json();
       
       if (data.success) {
@@ -80,7 +80,7 @@ const AdminNotificationsScreen = ({ navigation }) => {
 
   const markAsRead = async (notificationId) => {
     try {
-      const response = await fetch(`http://192.168.18.42:3000/api/notifications/${notificationId}/read`, {
+      const response = await fetch(`http://192.168.18.27:3000/api/notifications/${notificationId}/read`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -119,7 +119,7 @@ const AdminNotificationsScreen = ({ navigation }) => {
         return;
       }
 
-      const response = await fetch(`http://192.168.18.42:3000/api/admin/reporter-status`, {
+      const response = await fetch(`http://192.168.18.27:3000/api/admin/reporter-status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

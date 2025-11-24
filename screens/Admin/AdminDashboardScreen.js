@@ -20,7 +20,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../App';
 
-const API_BASE_URL = 'http://192.168.18.42:3000';
+const API_BASE_URL = 'http://192.168.18.27:3000';
 
 // Mock user data for demonstration
 const mockUsers = [
@@ -235,6 +235,26 @@ const AdminDashboardScreen = ({ navigation }) => {
             onPress={() => navigation.navigate('AdminNotifications')}
           >
             View Notifications
+          </Button>
+        </Card.Actions>
+      </Card>
+
+      <Card style={styles.card}>
+        <Card.Title 
+          title="Relief Center Management" 
+          subtitle="Create and manage relief centers"
+          left={(props) => <MaterialCommunityIcons {...props} name="office-building" size={30} color={theme.colors.primary} />}
+          right={(props) => <Badge {...props} style={{marginRight: 16}}>8</Badge>}
+        />
+        <Card.Content>
+          <Paragraph>Create relief centers, assign admins, and manage inventory allocation.</Paragraph>
+        </Card.Content>
+        <Card.Actions>
+          <Button 
+            mode="contained" 
+            onPress={() => navigation.navigate('ReliefCentersList')}
+          >
+            Manage Centers
           </Button>
         </Card.Actions>
       </Card>

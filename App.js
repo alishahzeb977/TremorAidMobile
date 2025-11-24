@@ -10,7 +10,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as ImagePicker from 'expo-image-picker';
 
 // API Configuration
-const API_BASE_URL = 'http://192.168.18.42:3000';
+const API_BASE_URL = 'http://192.168.18.27:3000';
 
 // --- Module 1 Screens ---
 import SplashScreen from './screens/SplashScreen';
@@ -68,6 +68,17 @@ import ReporterNotificationsScreen from './screens/ReporterNotificationsScreen';
 import ChangePassword from './screens/ChangePassword';
 import Notifications from './screens/Notifications';
 import Privacy from './screens/Privacy';
+import ForcePasswordChangeScreen from './screens/Auth/ForcePasswordChangeScreen';
+
+// --- Relief Center Management Screens (Used by Admin) ---
+import ReliefCentersListScreen from './screens/SuperAdmin/ReliefCentersListScreen';
+import CreateReliefCenterScreen from './screens/SuperAdmin/CreateReliefCenterScreen';
+import ReliefCenterDetailsScreen from './screens/SuperAdmin/ReliefCenterDetailsScreen';
+import AllocateInventoryScreen from './screens/SuperAdmin/AllocateInventoryScreen';
+
+// --- Relief Center Admin Screens ---
+import ReliefCenterAdminDashboardScreen from './screens/ReliefCenterAdmin/ReliefCenterAdminDashboardScreen';
+import CenterInventoryViewScreen from './screens/ReliefCenterAdmin/CenterInventoryViewScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -81,7 +92,8 @@ let mockUserDatabase = {
   "reporter@example.com": { name: "Test Reporter", email: "reporter@gmail.com", password: "password", role: "Reporter" },
   "pending@example.com": { name: "Pending Reporter", email: "pending@example.com", password: "password", role: "Reporter", reporterStatus: "pending" },
   "approved@example.com": { name: "Approved Reporter", email: "approved@example.com", password: "password", role: "Reporter", reporterStatus: "approved" },
-  "admin@example.com": { name: "Test Admin", email: "admin@gmail.com", password: "password", role: "Admin" },
+  "admin@example.com": { name: "Admin", email: "admin@gmail.com", password: "password", role: "Admin", userType: "admin" },
+  "reliefadmin@example.com": { name: "Relief Center Admin", email: "reliefadmin@example.com", password: "password", role: "ReliefCenterAdmin", userType: "reliefCenterAdmin", mustChangePassword: false },
 };
 let mockApplications = {};
 // Drafts: type can be 'damage_m2', 'ai_submission_m3', 'manual_earthquake_m4'
@@ -142,6 +154,7 @@ function AuthProvider({ children }) {
     try {
       const url = `${API_BASE_URL}/api/auth/login`;
       console.log('🌐 API Call: POST', url);
+      console.log('📤 Login payload:', { email: email.toLowerCase().trim(), userType: role.toLowerCase() === 'user' ? 'citizen' : role.toLowerCase() });
       
       const response = await fetch(url, {
         method: 'POST',
@@ -155,19 +168,28 @@ function AuthProvider({ children }) {
         }),
       });
 
+      console.log('📥 Response status:', response.status, response.statusText);
       const result = await response.json();
+      console.log('📥 Response data:', { success: result.success, message: result.message, hasUser: !!result.user });
 
       if (result.success) {
         // Map MongoDB user to app format
         const userData = {
+          id: result.user._id,
+          _id: result.user._id,
           email: result.user.email,
           name: result.user.fullName,
           fullName: result.user.fullName,
+          phone: result.user.phone,
           role: result.user.userType === 'citizen' ? 'User' : 
-                result.user.userType === 'reporter' ? 'Reporter' : 'Admin',
+                result.user.userType === 'reporter' ? 'Reporter' : 
+                result.user.userType === 'reliefCenterAdmin' ? 'ReliefCenterAdmin' :
+                result.user.userType === 'admin' ? 'Admin' : 'Admin',
           applicationStatus: result.user.reporterStatus || null,
           reporterStatus: result.user.reporterStatus || null,
-          userType: result.user.userType
+          userType: result.user.userType,
+          mustChangePassword: result.user.mustChangePassword || false,
+          assignedReliefCenter: result.user.assignedReliefCenter || null
         };
         
         setUser(userData);
@@ -542,7 +564,7 @@ const ProbabilityStack = () => (
   </Stack.Navigator>
 );
 
-// Admin Dashboard Stack
+// Admin Dashboard Stack (for old Admin role)
 const AdminDashboardStack = () => (
   <Stack.Navigator 
     screenOptions={{ 
@@ -554,6 +576,51 @@ const AdminDashboardStack = () => (
     <Stack.Screen name="AdminNotifications" component={AdminNotificationsScreen} options={{ title: 'Admin Notifications' }} />
     <Stack.Screen name="ReviewApplications" component={ReviewApplicationsScreen} options={{ title: 'Review Reporter Applications' }} />
     <Stack.Screen name="UserDetails" component={UserDetailsScreen} options={{ title: 'User Details' }} />
+    {/* Relief Center Management Screens */}
+    <Stack.Screen name="ReliefCentersList" component={ReliefCentersListScreen} options={{ title: 'Relief Centers' }} />
+    <Stack.Screen name="CreateReliefCenter" component={CreateReliefCenterScreen} options={{ title: 'Create Relief Center' }} />
+    <Stack.Screen name="ReliefCenterDetails" component={ReliefCenterDetailsScreen} options={{ title: 'Center Details' }} />
+    <Stack.Screen name="AllocateInventory" component={AllocateInventoryScreen} options={{ title: 'Allocate Inventory' }} />
+  </Stack.Navigator>
+);
+
+// Super Admin Dashboard Stack (kept for backward compatibility but same as Admin)
+const SuperAdminDashboardStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} options={{ title: 'Super Admin Dashboard' }} />
+    <Stack.Screen name="ReliefCentersList" component={ReliefCentersListScreen} options={{ title: 'Relief Centers' }} />
+    <Stack.Screen name="CreateReliefCenter" component={CreateReliefCenterScreen} options={{ title: 'Create Relief Center' }} />
+    <Stack.Screen name="ReliefCenterDetails" component={ReliefCenterDetailsScreen} options={{ title: 'Center Details' }} />
+    <Stack.Screen name="AllocateInventory" component={AllocateInventoryScreen} options={{ title: 'Allocate Inventory' }} />
+  </Stack.Navigator>
+);
+
+// Relief Center Admin Dashboard Stack
+const ReliefCenterAdminDashboardStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="ReliefCenterAdminDashboard" component={ReliefCenterAdminDashboardScreen} options={{ title: 'Relief Center Dashboard' }} />
+  </Stack.Navigator>
+);
+
+// Relief Center Inventory Stack
+const ReliefCenterInventoryStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="CenterInventoryView" component={CenterInventoryViewScreen} options={{ title: 'Center Inventory' }} />
   </Stack.Navigator>
 );
 
@@ -599,6 +666,7 @@ const AppTabs = () => {
   // Use effectiveRole if available (for temporary user mode), otherwise use actual role
   const currentRole = user?.effectiveRole || user?.role;
   const isAdmin = currentRole === 'Admin';
+  const isReliefCenterAdmin = currentRole === 'ReliefCenterAdmin';
   
   return (
     <View style={{ flex: 1 }}>
@@ -614,6 +682,9 @@ const AppTabs = () => {
             else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
             else if (route.name === 'Admin') iconName = focused ? 'shield-account' : 'shield-account-outline';
             else if (route.name === 'Requests') iconName = focused ? 'truck-delivery' : 'truck-delivery-outline';
+            else if (route.name === 'Centers') iconName = focused ? 'office-building' : 'office-building-outline';
+            else if (route.name === 'Inventory') iconName = focused ? 'warehouse' : 'warehouse';
+            else if (route.name === 'Dashboard') iconName = focused ? 'view-dashboard' : 'view-dashboard-outline';
             return <MaterialCommunityIcons name={iconName} size={focused ? size + 4 : size} color={color} />;
           },
           tabBarActiveTintColor: theme.colors.primary,
@@ -635,16 +706,25 @@ const AppTabs = () => {
         })}
       >
         {isAdmin ? (
-          // Admin Tabs
+          // Admin Tabs (with relief center management)
           <>
             <Tab.Screen name="Home" component={AdminDashboardStack} />
-            <Tab.Screen name="Requests" component={ResourceRequestScreen} />
+            <Tab.Screen name="Requests" component={ResourceRequestsStack} />
             <Tab.Screen name="Map" component={MapScreen} />
             <Tab.Screen name="Probability" component={ProbabilityStack} />
             <Tab.Screen name="Profile" component={ProfileStack} />
           </>
+        ) : isReliefCenterAdmin ? (
+          // Relief Center Admin Tabs (limited functionality)
+          <>
+            <Tab.Screen name="Dashboard" component={ReliefCenterAdminDashboardStack} />
+            <Tab.Screen name="Requests" component={ResourceRequestsStack} />
+            <Tab.Screen name="Inventory" component={ReliefCenterInventoryStack} />
+            <Tab.Screen name="Map" component={MapScreen} />
+            <Tab.Screen name="Profile" component={ProfileStack} />
+          </>
         ) : (
-          // Regular User Tabs
+          // Regular User/Reporter Tabs
           <>
             <Tab.Screen name="Home" component={HomeScreen} />
             <Tab.Screen name="Reports" component={ReportStack} />
@@ -674,6 +754,9 @@ const RootNavigator = () => {
     </>
   );
 
+  // Check for password change requirement (Relief Center Admin first login)
+  const needsPasswordChange = user && user.mustChangePassword;
+  
   // Check if user is a reporter with non-approved status and not in temporary user mode
   const isUnapprovedReporter = user && 
     user.role === 'Reporter' && 
@@ -688,6 +771,8 @@ const RootNavigator = () => {
       reporterStatus: user.reporterStatus,
       effectiveRole: user.effectiveRole,
       temporaryUserMode: user.temporaryUserMode,
+      mustChangePassword: user.mustChangePassword,
+      needsPasswordChange,
       isUnapprovedReporter
     });
   }
@@ -697,7 +782,9 @@ const RootNavigator = () => {
       <StatusBarComponent />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {user ? (
-          isUnapprovedReporter ? (
+          needsPasswordChange ? (
+            <Stack.Screen name="ForcePasswordChange" component={ForcePasswordChangeScreen} />
+          ) : isUnapprovedReporter ? (
             <Stack.Screen name="ReporterStatus" component={ReporterStatusScreen} />
           ) : (
             <Stack.Screen name="AppTabs" component={AppTabs} />

@@ -6,7 +6,7 @@ import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
 
-const API_BASE_URL = 'http://192.168.18.42:3000';
+const API_BASE_URL = 'http://192.168.18.27:3000';
 
 const HandleResourceRequestScreen = () => {
   const navigation = useNavigation();

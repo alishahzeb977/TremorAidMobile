@@ -12,6 +12,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as Print from 'expo-print';
 import * as MediaLibrary from 'expo-media-library';
 import { getAllEarthquakes, getEarthquakeMarkerColor, getAftershockPredictionsForAll } from '../services/earthquakeService';
+import { getAllReliefCenters } from '../services/reliefCenterService';
 
 
 
@@ -135,6 +136,7 @@ const MapScreen = () => {
   const [showShelters, setShowShelters] = useState(true);
   const [showDistribution, setShowDistribution] = useState(true);
   const [showMedical, setShowMedical] = useState(true);
+  const [showReliefCenters, setShowReliefCenters] = useState(true);
   const [aftershockData, setAftershockData] = useState([]);
   const [isEarthquakeLoading, setIsEarthquakeLoading] = useState(true);
   const [earthquakeError, setEarthquakeError] = useState(null);
@@ -142,6 +144,7 @@ const MapScreen = () => {
   const [shelterData, setShelterData] = useState([]);
   const [distributionData, setDistributionData] = useState([]);
   const [medicalData, setMedicalData] = useState([]);
+  const [reliefCenterData, setReliefCenterData] = useState([]);
   const [layersMenuVisible, setLayersMenuVisible] = useState(false);
   const [selectedMarker, setSelectedMarker] = useState(null);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
@@ -199,6 +202,19 @@ const MapScreen = () => {
       setIsEarthquakeLoading(false);
     }
   }, []);
+
+  // Function to fetch relief centers
+  const fetchReliefCenters = useCallback(async () => {
+    try {
+      console.log('📍 Fetching relief centers...');
+      const centers = await getAllReliefCenters();
+      console.log(`✅ Fetched ${centers.length} relief centers`);
+      setReliefCenterData(centers);
+    } catch (error) {
+      console.error('❌ Error fetching relief centers:', error);
+      // Don't show error to user, just log it
+    }
+  }, []);
   
   // Helper function to determine intensity based on magnitude
   const getMagnitudeIntensity = (magnitude) => {
@@ -243,13 +259,16 @@ const MapScreen = () => {
       // Fetch earthquake data from USGS API
       await fetchEarthquakeData();
       
-      // Load resource data
+      // Fetch relief centers from database
+      await fetchReliefCenters();
+      
+      // Load mock resource data
       setShelterData(mockShelters);
       setDistributionData(mockDistributionPoints);
       setMedicalData(mockMedicalTeams);
-      setEvacuationRoutes(mockEvacuationRoutes);
+      setEvacuationRoutes([]); // Initialize with empty array (routes can be added via drawing)
     })();
-  }, [fetchEarthquakeData]);
+  }, [fetchEarthquakeData, fetchReliefCenters]);
 
   // Check for updated route params when screen comes into focus
   useEffect(() => {
@@ -929,6 +948,27 @@ const MapScreen = () => {
                 </Callout>
               </Marker>
             ))}
+
+            {/* Relief Center markers */}
+            {showReliefCenters && reliefCenterData.map((center) => (
+              <Marker
+                key={`reliefcenter-${center.id}`}
+                coordinate={center.location}
+                onPress={() => handleMarkerPress(center, 'reliefcenter')}
+              >
+                <View style={[styles.resourceMarker, { backgroundColor: '#FF6F00' }]}>
+                  <MaterialCommunityIcons name="office-building-marker" size={16} color="white" />
+                </View>
+                <Callout tooltip>
+                  <View style={styles.calloutView}>
+                    <Text style={styles.calloutTitle}>{center.name}</Text>
+                    <Text style={styles.calloutSubtitle}>Relief Center • {center.status}</Text>
+                    <Text style={styles.calloutDetail}>Admin: {center.adminName}</Text>
+                    <Text style={styles.calloutAction}>Tap for details</Text>
+                  </View>
+                </Callout>
+              </Marker>
+            ))}
           </MapView>
 
           {/* Map Controls */}
@@ -1004,6 +1044,14 @@ const MapScreen = () => {
               leadingIcon={showMedical ? 'checkbox-marked' : 'checkbox-blank-outline'}
               onPress={() => {
                 setShowMedical(!showMedical);
+                setLayersMenuVisible(false);
+              }}
+            />
+            <Menu.Item
+              title="Relief Centers"
+              leadingIcon={showReliefCenters ? 'checkbox-marked' : 'checkbox-blank-outline'}
+              onPress={() => {
+                setShowReliefCenters(!showReliefCenters);
                 setLayersMenuVisible(false);
               }}
             />
@@ -1086,6 +1134,15 @@ const MapScreen = () => {
                           left={props => (
                           <View style={[styles.legendMarker, {backgroundColor: '#9C27B0'}]}>
                             <MaterialCommunityIcons name="medical-bag" size={16} color="white" />
+                          </View>
+                          )}
+                        />
+                        <List.Item
+                          title="Relief Center"
+                          description="Resource coordination hub"
+                          left={props => (
+                          <View style={[styles.legendMarker, {backgroundColor: '#FF6F00'}]}>
+                            <MaterialCommunityIcons name="office-building-marker" size={16} color="white" />
                           </View>
                           )}
                         />
@@ -1545,6 +1602,54 @@ const MapScreen = () => {
                       
                     </>
                   )}
+
+                  {selectedMarker.type === 'reliefcenter' && (
+                    <>
+                      <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Administrator:</Text>
+                        <Text style={styles.modalValue}>{selectedMarker.adminName}</Text>
+                      </View>
+                      
+                      <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Email:</Text>
+                        <Text style={styles.modalValue}>{selectedMarker.adminEmail}</Text>
+                      </View>
+
+                      <View style={styles.modalDetailRow}>
+                        <Text style={styles.modalLabel}>Location:</Text>
+                        <Text style={styles.modalValue}>{selectedMarker.location.address}</Text>
+                      </View>
+
+                      {selectedMarker.types && selectedMarker.types.length > 0 && (
+                        <>
+                          <Text style={styles.modalSectionTitle}>Center Types</Text>
+                          <View style={styles.chipContainer}>
+                            {selectedMarker.types.map((type, index) => (
+                              <Chip key={index} style={styles.chip}>{type}</Chip>
+                            ))}
+                          </View>
+                        </>
+                      )}
+
+                      {selectedMarker.stats && (
+                        <>
+                          <Text style={styles.modalSectionTitle}>Request Statistics</Text>
+                          <View style={styles.modalDetailRow}>
+                            <Text style={styles.modalLabel}>Pending:</Text>
+                            <Text style={styles.modalValue}>{selectedMarker.stats.pendingRequests || 0}</Text>
+                          </View>
+                          <View style={styles.modalDetailRow}>
+                            <Text style={styles.modalLabel}>Approved:</Text>
+                            <Text style={[styles.modalValue, {color: '#4CAF50'}]}>{selectedMarker.stats.approvedRequests || 0}</Text>
+                          </View>
+                          <View style={styles.modalDetailRow}>
+                            <Text style={styles.modalLabel}>Rejected:</Text>
+                            <Text style={[styles.modalValue, {color: '#F44336'}]}>{selectedMarker.stats.rejectedRequests || 0}</Text>
+                          </View>
+                        </>
+                      )}
+                    </>
+                  )}
                   
 
                 </Card.Content>
@@ -1649,16 +1754,20 @@ const MapScreen = () => {
               <Card.Content>
                 <View style={styles.statsRow}>
                   <View style={styles.statItem}>
+                    <Text style={[styles.statValue, { color: theme.colors.primary }]}>{reliefCenterData.length}</Text>
+                    <Text style={styles.statLabel}>Relief Centers</Text>
+                  </View>
+                  <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: theme.colors.primary }]}>{shelterData.length}</Text>
                     <Text style={styles.statLabel}>Shelters</Text>
                   </View>
                   <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: theme.colors.primary }]}>{distributionData.length}</Text>
-                    <Text style={styles.statLabel}>Distribution Points</Text>
+                    <Text style={styles.statLabel}>Distribution</Text>
                   </View>
                   <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: theme.colors.primary }]}>{medicalData.length}</Text>
-                    <Text style={styles.statLabel}>Medical Teams</Text>
+                    <Text style={styles.statLabel}>Medical</Text>
                   </View>
                 </View>
                 

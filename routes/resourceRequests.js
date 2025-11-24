@@ -10,66 +10,82 @@ const NotificationService = require('../services/notificationService');
 router.post('/', async (req, res) => {
   try {
     const {
-      title,
-      description,
-      type,
-      location,
-      coordinates,
-      urgency,
-      peopleAffected,
-      contactPerson,
+      userId,
+      userName,
+      userEmail,
       contactPhone,
-      contactEmail,
-      items,
-      metadata
+      location, // { latitude, longitude, address }
+      items, // [{ category, itemName, quantity, unit }]
+      urgency,
+      description,
+      affectedPeople
     } = req.body;
 
     console.log('📝 Creating new resource request with data:', {
-      title, type, location, urgency, peopleAffected, contactPerson
+      userName, userEmail, location, urgency, affectedPeople, itemsCount: items?.length
     });
 
     // Validate required fields
-    if (!title || !type || !location || !urgency || !peopleAffected || !contactPerson) {
+    if (!userId || !userName || !userEmail || !contactPhone) {
       return res.status(400).json({
         success: false,
-        message: 'Missing required fields'
+        message: 'Missing required user information'
       });
     }
 
-    // Get requester information (from auth middleware or request)
-    const requesterEmail = req.body.requesterEmail || 'reporter@example.com'; // Should come from auth
+    if (!location || !location.latitude || !location.longitude || !location.address) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required location information'
+      });
+    }
+
+    if (!items || items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one item must be requested'
+      });
+    }
+
+    if (!urgency || !affectedPeople) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing urgency level or affected people count'
+      });
+    }
 
     // Create new resource request
     const resourceRequest = new ResourceRequest({
-      title: title.trim(),
-      description: (description || '').trim(),
-      type,
-      location: location.trim(),
-      coordinates: coordinates || {},
+      userId,
+      userName: userName.trim(),
+      userEmail: userEmail.trim(),
+      contactPhone: contactPhone.trim(),
+      location: {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        address: location.address.trim()
+      },
+      items: items.map(item => ({
+        category: item.category,
+        itemName: item.itemName,
+        quantity: parseInt(item.quantity),
+        unit: item.unit
+      })),
       urgency,
-      peopleAffected: parseInt(peopleAffected),
-      contactPerson: contactPerson.trim(),
-      contactPhone: contactPhone?.trim() || '',
-      contactEmail: contactEmail?.trim() || '',
-      items: items || [],
-      requesterEmail,
+      description: (description || '').trim(),
+      affectedPeople: parseInt(affectedPeople),
+      status: 'pending',
+      // Legacy fields for backward compatibility
+      requesterEmail: userEmail,
       requesterRole: 'Reporter',
-      metadata: metadata || {}
+      requesterId: userId
     });
 
     await resourceRequest.save();
 
-    // Notify admins about new resource request
-    // TODO: Re-enable after fixing notification service
-    /*
-    try {
-      await notifyAdminNewResourceRequest(resourceRequest);
-      console.log('✅ Admin notification sent for new resource request');
-    } catch (notificationError) {
-      console.error('❌ Failed to send admin notification:', notificationError);
-      // Continue with request creation even if notification fails
-    }
-    */
+    // TODO: Implement automatic routing to nearest relief center (10km radius)
+    // For now, return basic success response
+    console.log('✅ Resource request created:', resourceRequest.requestId);
 
     res.status(201).json({
       success: true,
@@ -78,7 +94,10 @@ router.post('/', async (req, res) => {
         requestId: resourceRequest.requestId,
         id: resourceRequest._id,
         status: resourceRequest.status,
-        createdAt: resourceRequest.createdAt
+        createdAt: resourceRequest.createdAt,
+        // Include assignment info if automatically assigned
+        assignedReliefCenter: resourceRequest.assignedReliefCenter || null,
+        escalatedToSuperAdmin: resourceRequest.escalatedToSuperAdmin || false
       }
     });
 
@@ -101,7 +120,7 @@ router.get('/user/:email', async (req, res) => {
     const { status, limit = 50, offset = 0 } = req.query;
 
     const query = {
-      requesterEmail: email,
+      userEmail: email, // Updated to use new field name
       isDeleted: false
     };
 
@@ -112,8 +131,7 @@ router.get('/user/:email', async (req, res) => {
     const requests = await ResourceRequest.find(query)
       .sort({ createdAt: -1 })
       .limit(parseInt(limit))
-      .skip(parseInt(offset))
-      .populate('assignedTo.adminId', 'name email');
+      .skip(parseInt(offset));
 
     const totalCount = await ResourceRequest.countDocuments(query);
 
@@ -143,20 +161,17 @@ router.get('/user/:email', async (req, res) => {
 // @access  Private (Admin only)
 router.get('/', async (req, res) => {
   try {
-    const { status, type, urgency, limit = 50, offset = 0 } = req.query;
+    const { status, urgency, limit = 50, offset = 0 } = req.query;
 
     const query = { isDeleted: false };
 
     if (status) query.status = status;
-    if (type) query.type = type;
     if (urgency) query.urgency = urgency;
 
     const requests = await ResourceRequest.find(query)
       .sort({ urgency: -1, createdAt: -1 }) // High urgency first, then by date
       .limit(parseInt(limit))
-      .skip(parseInt(offset))
-      .populate('requesterId', 'name email phone')
-      .populate('assignedTo.adminId', 'name email');
+      .skip(parseInt(offset));
 
     const totalCount = await ResourceRequest.countDocuments(query);
     const pendingCount = await ResourceRequest.countDocuments({ 
