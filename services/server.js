@@ -712,6 +712,7 @@ app.put('/api/admin/reporter-status', async (req, res) => {
 // @access  Public
 app.get('/api/relief-centers', async (req, res) => {
   try {
+    console.log('🔍 Relief centers endpoint called');
     const db = mongoose.connection.db;
     const reliefCentersCollection = db.collection('reliefcenters');
     
@@ -721,30 +722,75 @@ app.get('/api/relief-centers', async (req, res) => {
     }).toArray();
 
     console.log(`📍 Found ${reliefCenters.length} active relief centers`);
+    
+    // Log first center for debugging
+    if (reliefCenters.length > 0) {
+      console.log('📍 Sample relief center:', JSON.stringify(reliefCenters[0], null, 2));
+    }
 
     // Transform data for mobile app
-    const transformedCenters = reliefCenters.map(center => ({
-      id: center._id.toString(),
-      name: center.name,
-      location: {
-        latitude: center.location?.coordinates?.[1] || center.location?.latitude,
-        longitude: center.location?.coordinates?.[0] || center.location?.longitude,
-        address: center.location?.address || 'Address not specified'
-      },
-      types: center.types || [],
-      adminName: center.adminName,
-      adminEmail: center.adminEmail,
-      adminId: center.adminId,
-      status: center.status,
-      stats: center.stats || {
-        pendingRequests: 0,
-        approvedRequests: 0,
-        rejectedRequests: 0
-      },
-      inventory: center.inventory || {},
-      createdAt: center.createdAt,
-      updatedAt: center.updatedAt
-    }));
+    const transformedCenters = reliefCenters.map(center => {
+      // Handle different location formats
+      let latitude, longitude, address;
+      
+      if (center.location) {
+        // Check if it's GeoJSON format (coordinates array)
+        if (center.location.coordinates && Array.isArray(center.location.coordinates)) {
+          longitude = center.location.coordinates[0];
+          latitude = center.location.coordinates[1];
+          address = center.location.address || center.location.name || 'Address not specified';
+        }
+        // Check if it's simple lat/lng format
+        else if (center.location.latitude !== undefined && center.location.longitude !== undefined) {
+          latitude = center.location.latitude;
+          longitude = center.location.longitude;
+          address = center.location.address || 'Address not specified';
+        }
+        // Check if it's lat/lng format
+        else if (center.location.lat !== undefined && center.location.lng !== undefined) {
+          latitude = center.location.lat;
+          longitude = center.location.lng;
+          address = center.location.address || 'Address not specified';
+        }
+        // Fallback: use any available address
+        else {
+          latitude = 33.6844; // Default to Islamabad
+          longitude = 73.0479;
+          address = center.location.address || center.location.name || 'Address not specified';
+        }
+      } else {
+        // No location object at all
+        latitude = 33.6844;
+        longitude = 73.0479;
+        address = 'Location not specified';
+      }
+
+      return {
+        id: center._id.toString(),
+        name: center.name,
+        location: {
+          latitude: latitude,
+          longitude: longitude,
+          address: address
+        },
+        types: center.types || [],
+        adminName: center.adminName,
+        adminEmail: center.adminEmail,
+        adminId: center.adminId ? center.adminId.toString() : null,
+        status: center.status,
+        stats: {
+          pendingRequests: center.stats?.pendingRequests || 0,
+          approvedRequests: center.stats?.totalApproved || center.stats?.approvedRequests || 0,
+          rejectedRequests: center.stats?.totalRejected || center.stats?.rejectedRequests || 0,
+          totalRequestsHandled: center.stats?.totalRequestsHandled || 0
+        },
+        inventory: center.inventory || {},
+        createdAt: center.createdAt,
+        updatedAt: center.updatedAt
+      };
+    });
+
+    console.log(`✅ Returning ${transformedCenters.length} relief centers`);
 
     res.json({
       success: true,

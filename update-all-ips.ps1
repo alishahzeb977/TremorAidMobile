@@ -3,7 +3,7 @@
 
 param(
     # [string]$oldIP = "192.168.56.1",
-    [string]$oldIP = " 192.168.18.27",
+    [string]$oldIP = "192.168.18.27",
     [string]$newIP = "192.168.18.27"
 )
 

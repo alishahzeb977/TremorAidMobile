@@ -1648,6 +1648,73 @@ const MapScreen = () => {
                           </View>
                         </>
                       )}
+
+                      {selectedMarker.inventory && Object.keys(selectedMarker.inventory).length > 0 && (
+                        <>
+                          <Text style={styles.modalSectionTitle}>Available Inventory</Text>
+                          <View style={styles.inventoryContainer}>
+                            {/* Shelter Supplies */}
+                            {selectedMarker.inventory.shelter && Object.keys(selectedMarker.inventory.shelter).length > 0 && (
+                              <View style={styles.inventoryCategory}>
+                                <Text style={styles.inventoryCategoryTitle}>🏠 Shelter</Text>
+                                {Object.entries(selectedMarker.inventory.shelter).map(([key, value]) => (
+                                  <View key={key} style={styles.inventoryItem}>
+                                    <Text style={styles.inventoryItemName}>
+                                      {key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}
+                                    </Text>
+                                    <Text style={styles.inventoryItemValue}>{value}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                            )}
+                            
+                            {/* Medical Supplies */}
+                            {selectedMarker.inventory.medical && Object.keys(selectedMarker.inventory.medical).length > 0 && (
+                              <View style={styles.inventoryCategory}>
+                                <Text style={styles.inventoryCategoryTitle}>⚕️ Medical</Text>
+                                {Object.entries(selectedMarker.inventory.medical).map(([key, value]) => (
+                                  <View key={key} style={styles.inventoryItem}>
+                                    <Text style={styles.inventoryItemName}>
+                                      {key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}
+                                    </Text>
+                                    <Text style={styles.inventoryItemValue}>{value}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                            )}
+                            
+                            {/* Food Supplies */}
+                            {selectedMarker.inventory.food && Object.keys(selectedMarker.inventory.food).length > 0 && (
+                              <View style={styles.inventoryCategory}>
+                                <Text style={styles.inventoryCategoryTitle}>🍽️ Food</Text>
+                                {Object.entries(selectedMarker.inventory.food).map(([key, value]) => (
+                                  <View key={key} style={styles.inventoryItem}>
+                                    <Text style={styles.inventoryItemName}>
+                                      {key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}
+                                    </Text>
+                                    <Text style={styles.inventoryItemValue}>{value}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                            )}
+                            
+                            {/* Logistics Supplies */}
+                            {selectedMarker.inventory.logistics && Object.keys(selectedMarker.inventory.logistics).length > 0 && (
+                              <View style={styles.inventoryCategory}>
+                                <Text style={styles.inventoryCategoryTitle}>🚚 Logistics</Text>
+                                {Object.entries(selectedMarker.inventory.logistics).map(([key, value]) => (
+                                  <View key={key} style={styles.inventoryItem}>
+                                    <Text style={styles.inventoryItemName}>
+                                      {key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}
+                                    </Text>
+                                    <Text style={styles.inventoryItemValue}>{value}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                            )}
+                          </View>
+                        </>
+                      )}
                     </>
                   )}
                   
@@ -2730,6 +2797,38 @@ const styles = StyleSheet.create({
   },
   dashboardUpdateValue: {
     fontSize: 14,
+    color: '#2196F3',
+  },
+  inventoryContainer: {
+    marginTop: 8,
+  },
+  inventoryCategory: {
+    marginBottom: 16,
+    backgroundColor: '#f9f9f9',
+    borderRadius: 8,
+    padding: 12,
+  },
+  inventoryCategoryTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    color: '#424242',
+  },
+  inventoryItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  inventoryItemName: {
+    fontSize: 14,
+    color: '#424242',
+    flex: 1,
+  },
+  inventoryItemValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
     color: '#2196F3',
   },
 

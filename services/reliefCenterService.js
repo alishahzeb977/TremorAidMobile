@@ -6,6 +6,7 @@ import API_CONFIG from '../config/api';
  */
 export const getAllReliefCenters = async () => {
   try {
+    console.log('🌐 Calling API:', `${API_CONFIG.BASE_URL}/api/relief-centers`);
     const response = await fetch(`${API_CONFIG.BASE_URL}/api/relief-centers`, {
       method: 'GET',
       headers: {
@@ -13,15 +14,18 @@ export const getAllReliefCenters = async () => {
       },
     });
 
+    console.log('📡 Response status:', response.status);
     const data = await response.json();
+    console.log('📦 Response data:', data);
 
     if (!response.ok) {
       throw new Error(data.message || 'Failed to fetch relief centers');
     }
 
+    console.log(`✅ Relief centers service returning ${data.data?.length || 0} centers`);
     return data.data || [];
   } catch (error) {
-    console.error('Error fetching relief centers:', error);
+    console.error('❌ Error in getAllReliefCenters:', error);
     throw error;
   }
 };
