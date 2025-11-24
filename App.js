@@ -6,8 +6,10 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Provider as PaperProvider, DefaultTheme, Appbar, Button, IconButton } from 'react-native-paper';
 import { Alert, View, Text, StatusBar, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // API Configuration
 const API_BASE_URL = 'http://192.168.18.27:3000';
@@ -133,11 +135,25 @@ function AuthProvider({ children }) {
 
   React.useEffect(() => { 
     (async () => {
+      // Request permissions
       const cam = await ImagePicker.requestCameraPermissionsAsync();
       const media = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (cam.status !== 'granted' || media.status !== 'granted') Alert.alert("Permissions Required", "Camera and Media Library permissions are needed.");
+      
+      // Load saved user session
+      try {
+        const savedUser = await AsyncStorage.getItem('user');
+        if (savedUser) {
+          const userData = JSON.parse(savedUser);
+          console.log('✅ Restored user session:', userData.email);
+          setUser(userData);
+        }
+      } catch (error) {
+        console.error('❌ Failed to restore user session:', error);
+      }
+      
+      setIsLoading(false);
     })();
-    setTimeout(() => setIsLoading(false), 2000);
   }, []);
 
   React.useEffect(() => { 
@@ -191,6 +207,10 @@ function AuthProvider({ children }) {
           mustChangePassword: result.user.mustChangePassword || false,
           assignedReliefCenter: result.user.assignedReliefCenter || null
         };
+        
+        // Save user session
+        await AsyncStorage.setItem('user', JSON.stringify(userData));
+        console.log('💾 User session saved');
         
         setUser(userData);
         _mockProcessPendingAISubmissions(userData.email); 
@@ -286,7 +306,15 @@ function AuthProvider({ children }) {
       return false;
     }
   };
-  const logout = () => setUser(null);
+  const logout = async () => {
+    try {
+      await AsyncStorage.removeItem('user');
+      console.log('🗑️ User session cleared');
+    } catch (error) {
+      console.error('❌ Failed to clear user session:', error);
+    }
+    setUser(null);
+  };
   
   const updateUser = (updatedData) => {
     if (user) {
@@ -489,7 +517,11 @@ const ProfileStack = () => (
       headerTintColor: '#fff'
     }}
   >
-    <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
+    <Stack.Screen 
+      name="ProfileMain" 
+      component={ProfileScreen} 
+      options={{ headerShown: false }}
+    />
     <Stack.Screen name="ChangePassword" component={ChangePassword} options={{ title: 'Change Password' }} />
     <Stack.Screen name="NotificationsList" component={NotificationsList} options={{ title: 'My Notifications' }} />
     <Stack.Screen name="ReporterNotifications" component={ReporterNotificationsScreen} options={{ title: 'Notifications' }} />
@@ -500,22 +532,24 @@ const ProfileStack = () => (
 
 const ReportStack = () => (
   <Stack.Navigator 
-    initialRouteName="SubmitBuildingAI" // This was already set to AI Building form
     screenOptions={{ headerStyle: { backgroundColor: theme.colors.primary }, headerTintColor: '#fff' }}
   >
-    {/* Module 3 Screens - AI Damage Assessment (SubmitBuildingAI is now first) */}
+    {/* Module 4 - Manual Earthquake Reports (First screen) */}
+    <Stack.Screen name="SubmitManualReport" component={SubmitManualReportScreen} options={{ headerShown: false }} />
+    
+    {/* Module 3 Screens - AI Damage Assessment */}
     <Stack.Screen 
       name="SubmitBuildingAI" 
       component={SubmitBuildingScreen} 
       options={({ navigation }) => ({
-        title: 'Submit Building for AI',
+        title: 'Submit Images for AI',
         headerBackTitleVisible: false,
         headerLeft: () => (
           <IconButton 
             icon="arrow-left"
             iconColor="#fff"
             size={24}
-            onPress={() => navigation.goBack()}
+            onPress={() => navigation.navigate('Home')}
           />
         ),
       })} 
@@ -525,8 +559,7 @@ const ReportStack = () => (
     <Stack.Screen name="GenerateDownloadReport" component={GenerateDownloadReportScreen} options={{ title: 'Generate AI Report PDF' }} />
     <Stack.Screen name="RequestReassessment" component={RequestReassessmentScreen} options={{ title: 'Request AI Reassessment' }} />
 
-    {/* Module 4 - Manual Earthquake Reports */}
-    <Stack.Screen name="SubmitManualReport" component={SubmitManualReportScreen} options={{ title: 'Submit Earthquake Report' }} />
+    {/* Module 4 - Other screens */}
     <Stack.Screen name="SearchManualReports" component={SearchManualReportsScreen} options={{ title: 'Search Public Reports' }} />
     <Stack.Screen name="ManualReportDetail" component={ViewReportScreen} options={{ title: 'Manual Report Details' }} />
     
@@ -624,6 +657,46 @@ const ReliefCenterInventoryStack = () => (
   </Stack.Navigator>
 );
 
+// Super Admin Dashboard Stack (kept for backward compatibility but same as Admin)
+const SuperAdminDashboardStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} options={{ title: 'Super Admin Dashboard' }} />
+    <Stack.Screen name="ReliefCentersList" component={ReliefCentersListScreen} options={{ title: 'Relief Centers' }} />
+    <Stack.Screen name="CreateReliefCenter" component={CreateReliefCenterScreen} options={{ title: 'Create Relief Center' }} />
+    <Stack.Screen name="ReliefCenterDetails" component={ReliefCenterDetailsScreen} options={{ title: 'Center Details' }} />
+    <Stack.Screen name="AllocateInventory" component={AllocateInventoryScreen} options={{ title: 'Allocate Inventory' }} />
+  </Stack.Navigator>
+);
+
+// Relief Center Admin Dashboard Stack
+const ReliefCenterAdminDashboardStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="ReliefCenterAdminDashboard" component={ReliefCenterAdminDashboardScreen} options={{ title: 'Relief Center Dashboard' }} />
+  </Stack.Navigator>
+);
+
+// Relief Center Inventory Stack
+const ReliefCenterInventoryStack = () => (
+  <Stack.Navigator 
+    screenOptions={{ 
+      headerStyle: { backgroundColor: theme.colors.primary }, 
+      headerTintColor: '#fff' 
+    }}
+  >
+    <Stack.Screen name="CenterInventoryView" component={CenterInventoryViewScreen} options={{ title: 'Center Inventory' }} />
+  </Stack.Navigator>
+);
+
 
 
 const ManageReassessmentsScreen = () => (
@@ -676,7 +749,7 @@ const AppTabs = () => {
           tabBarIcon: ({ focused, color, size }) => {
             let iconName;
             if (route.name === 'Home') iconName = focused ? 'home-analytics' : 'home-outline';
-            else if (route.name === 'Reports') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
+            else if (route.name === 'Assessment') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
             else if (route.name === 'Map') iconName = focused ? 'map-marker-radius' : 'map-marker-radius-outline';
             else if (route.name === 'Probability') iconName = focused ? 'pulse' : 'pulse';
             else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
@@ -727,7 +800,16 @@ const AppTabs = () => {
           // Regular User/Reporter Tabs
           <>
             <Tab.Screen name="Home" component={HomeScreen} />
-            <Tab.Screen name="Reports" component={ReportStack} />
+            <Tab.Screen 
+              name="Assessment" 
+              component={ReportStack}
+              listeners={({ navigation }) => ({
+                tabPress: (e) => {
+                  e.preventDefault();
+                  navigation.navigate('Assessment', { screen: 'SubmitBuildingAI' });
+                },
+              })}
+            />
             <Tab.Screen name="Map" component={MapScreen} />
             <Tab.Screen name="Probability" component={ProbabilityStack} />
             <Tab.Screen name="Profile" component={ProfileStack} />
@@ -739,7 +821,17 @@ const AppTabs = () => {
 };
 
 export default function App() { 
-  return ( <PaperProvider theme={theme}><AuthProvider><NavigationContainer><RootNavigator /></NavigationContainer></AuthProvider></PaperProvider> );
+  return ( 
+    <SafeAreaProvider>
+      <PaperProvider theme={theme}>
+        <AuthProvider>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </AuthProvider>
+      </PaperProvider>
+    </SafeAreaProvider>
+  );
 }
 
 const RootNavigator = () => { 

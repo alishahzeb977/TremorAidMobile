@@ -84,7 +84,7 @@ const LoginScreen = ({ navigation }) => {
               <Text style={styles.logoText}>TremorAid</Text>
             </View>
             
-            <Surface style={styles.formContainer}>
+            <Surface style={[styles.formContainer, { backgroundColor: theme.colors.surface }]}>
               <Text style={styles.title}>Welcome Back</Text>
               
               {errors.general && (

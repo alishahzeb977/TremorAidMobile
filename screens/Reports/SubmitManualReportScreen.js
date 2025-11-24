@@ -9,8 +9,9 @@ const EARTHQUAKE_SEVERITIES = ["Low", "Medium", "High"];
 
 const getStyles = (theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  contentContainer: { padding: 20, flexGrow: 1 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20, textAlign: 'center', color: theme.colors.primary },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 15, paddingBottom: 15, backgroundColor: theme.colors.primary, elevation: 4 },
+  contentContainer: { padding: 20, paddingTop: 10, flexGrow: 1 },
+  title: { fontSize: 20, fontWeight: 'bold', flex: 1, color: '#fff' },
   input: { marginBottom: 10, backgroundColor: 'transparent' },
   pickerLabel: { fontSize: 16, marginTop: 10, marginBottom: 5, color: theme.colors.text },
   pickerContainer: { borderWidth: 1, borderRadius: 4, marginBottom: 10, height: 50, justifyContent: 'center' },
@@ -102,8 +103,16 @@ const SubmitManualReportScreen = ({ navigation, route }) => {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
+      <View style={styles.header}>
+        <IconButton
+          icon="arrow-left"
+          size={24}
+          onPress={() => navigation.goBack()}
+          iconColor="#fff"
+        />
+        <Title style={styles.title}>{draftToEdit ? "Edit Earthquake Report" : "Submit Manual Report"}</Title>
+      </View>
       <ScrollView contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
-        <Title style={styles.title}>{draftToEdit ? "Edit Earthquake Report" : "Submit Manual Earthquake Report"}</Title>
         {/* Form Inputs as previously defined */}
         <TextInput label="Report Title" value={reportTitle} onChangeText={setReportTitle} style={styles.input} error={!!errors.reportTitle} theme={{ colors: { primary: theme.colors.primary } }} left={<TextInput.Icon icon="format-title" color={errors.reportTitle ? theme.colors.error : theme.colors.placeholder} />} />
         {errors.reportTitle && <HelperText type="error" visible={!!errors.reportTitle}>{errors.reportTitle}</HelperText>}
@@ -135,7 +144,7 @@ const SubmitManualReportScreen = ({ navigation, route }) => {
         </Card>
         {isSubmitting && <ActivityIndicator animating={true} color={theme.colors.primary} size="large" style={{marginVertical: 15}} />}
         <Button mode="contained" onPress={() => handleSubmitForm(false)} style={styles.button} buttonColor={theme.colors.primary} labelStyle={styles.submitButtonLabel} disabled={isSubmitting} icon="send">Submit Report</Button>
-        <Button mode="outlined" onPress={() => handleSubmitForm(true)} style={styles.button} textColor={theme.colors.accent} borderColor={theme.colors.accent} labelStyle={styles.draftButtonLabel} disabled={isSubmitting} icon="content-save-outline">Save as Draft</Button>
+        {/* <Button mode="outlined" onPress={() => handleSubmitForm(true)} style={styles.button} textColor={theme.colors.accent} borderColor={theme.colors.accent} labelStyle={styles.draftButtonLabel} disabled={isSubmitting} icon="content-save-outline">Save as Draft</Button> */}
       </ScrollView>
     </KeyboardAvoidingView>
   );

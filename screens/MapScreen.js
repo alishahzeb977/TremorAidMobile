@@ -1014,6 +1014,7 @@ const MapScreen = () => {
             visible={layersMenuVisible}
             onDismiss={() => setLayersMenuVisible(false)}
             anchor={{ x: 60, y: 100 }}
+            contentStyle={styles.menuContent}
           >
             <Menu.Item
               title="Aftershocks"
@@ -1080,7 +1081,7 @@ const MapScreen = () => {
                     }}
                     >
                 
-                    <Card style={{ maxHeight: '100%' }}>
+                    <Card style={[{ maxHeight: '100%' }, {backgroundColor: theme.colors.surface}]}>
                       <Card.Title title="Map Legend" />
                       <Card.Content style={{ maxHeight: '75%' }}>
                       <ScrollView style={{ flexGrow: 1 }}>
@@ -1812,7 +1813,7 @@ const MapScreen = () => {
         
         {!mapFullscreen && (
           <View style={styles.infoContainer}>
-            <Card style={styles.infoCard}>
+            <Card style={[styles.infoCard, {backgroundColor: theme.colors.background}]}>
               <Card.Title 
                 title="Map Overview" 
                 subtitle="Resource & Risk Assessment"
@@ -2351,6 +2352,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: 'hidden',
   },
+  menuContent: {
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+  },
   legendColor: {
     width: 24,
     height: 24,
@@ -2367,7 +2372,7 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   userMarker: {
-    backgroundColor: '#6200ee',
+    backgroundColor: '#2170A5',
     width: 30,
     height: 30,
     borderRadius: 15,

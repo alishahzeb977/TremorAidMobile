@@ -40,6 +40,7 @@ $files = @(
     "services\resourceService.js",
     "services\earthquakeService.js",
     "services\uploadService.js",
+    "services\damageAssessmentService.js",
     "utils\api.js",
     "config\api.js"
 )

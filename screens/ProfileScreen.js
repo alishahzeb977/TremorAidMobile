@@ -8,6 +8,7 @@ import {
   Platform,
   Alert
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Avatar,
   Title,
@@ -29,7 +30,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../App';
 
-const ProfileScreen = ({ navigation }) => {
+const ProfileScreen = ({ navigation, route }) => {
   const theme = useTheme();
   const { user, logout, updateUser } = useAuth();
   const [profileImage, setProfileImage] = useState(null);
@@ -40,12 +41,12 @@ const ProfileScreen = ({ navigation }) => {
   const [editValue, setEditValue] = useState('');
   
   const [userDetails, setUserDetails] = useState({
-    name: user?.name || "User Name",
+    name: user?.name || "User",
     email: user?.email || "user@example.com",
-    phone: "+92 300 1234567",
-    location: "Islamabad, Pakistan",
+    phone:  user?.phone || "+92 300 1234567",
+    location: user?.location || "unknown",
     role: user?.effectiveRole || user?.role || "User", // Use effective role for UI display
-    joinDate: "January 2024",
+    //joinDate: "January 2024",
     reportsSubmitted: 12,
     verificationStatus: "Verified"
   });
@@ -60,6 +61,17 @@ const ProfileScreen = ({ navigation }) => {
       }
     })();
   }, []);
+
+  // Handle navigation from HomeScreen
+  useEffect(() => {
+    if (route.params?.navigateTo) {
+      const screenName = route.params.navigateTo;
+      // Clear the param to avoid re-triggering
+      navigation.setParams({ navigateTo: undefined });
+      // Navigate to the notification screen
+      navigation.navigate(screenName);
+    }
+  }, [route.params?.navigateTo]);
 
   const pickImage = async () => {
     try {
@@ -114,6 +126,7 @@ const ProfileScreen = ({ navigation }) => {
     setEditField(field);
     setEditValue(value);
     setEditDialogVisible(true);
+    backgroundColor: '#ffffff'
   };
 
   const saveField = () => {
@@ -132,8 +145,24 @@ const ProfileScreen = ({ navigation }) => {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <Surface style={styles.headerContainer}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }} edges={['top', 'left', 'right']}>
+      <View style={styles.customHeader}>
+        <IconButton
+          icon="arrow-left"
+          size={24}
+          onPress={() => navigation.goBack()}
+          iconColor="#fff"
+        />
+        <Title style={styles.headerTitle}>Profile</Title>
+      </View>
+      <ScrollView 
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 20, flexGrow: 0 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <Surface style={styles.headerContainer}>
         <View style={styles.headerBackground}>
           <View style={[styles.gradientOverlay, { backgroundColor: theme.colors.primary }]} />
         </View>
@@ -145,8 +174,9 @@ const ProfileScreen = ({ navigation }) => {
                 <ActivityIndicator size="large" color={theme.colors.primary} />
               </View>
             ) : (
-              <TouchableOpacity onPress={pickImage} style={styles.avatarContainer}>
+              <TouchableOpacity onPress={pickImage} style={styles.avatarContainer} activeOpacity={0.7}>
                 <Avatar.Image 
+                  key={profileImage || 'default'}
                   size={120} 
                   source={profileImage ? { uri: profileImage } : require('../assets/avatar.png')} 
                   style={styles.avatar}
@@ -385,7 +415,7 @@ const ProfileScreen = ({ navigation }) => {
           </TouchableOpacity>
           <Divider />
           
-          <TouchableOpacity 
+          {/* <TouchableOpacity 
             style={styles.settingsItem}
             onPress={() => navigation.navigate('Notifications')}
           >
@@ -393,7 +423,7 @@ const ProfileScreen = ({ navigation }) => {
             <Text style={styles.settingsText}>Notification Settings</Text>
             <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.disabled} />
           </TouchableOpacity>
-          <Divider />
+          <Divider /> */}
           
           <TouchableOpacity 
             style={styles.settingsItem}
@@ -435,7 +465,7 @@ const ProfileScreen = ({ navigation }) => {
       </View>
 
       <Portal>
-        <Dialog visible={editDialogVisible} onDismiss={() => setEditDialogVisible(false)}>
+        <Dialog visible={editDialogVisible} onDismiss={() => setEditDialogVisible(false)} style={{ backgroundColor: '#ffffff' }}>
           <Dialog.Title>Edit {editField}</Dialog.Title>
           <Dialog.Content>
             <TextInput
@@ -447,24 +477,39 @@ const ProfileScreen = ({ navigation }) => {
             />
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setEditDialogVisible(false)}>Cancel</Button>
-            <Button onPress={saveField}>Save</Button>
+            <Button mode='outlined' onPress={() => setEditDialogVisible(false)} borderColor={theme.colors.primary} textColor={theme.colors.primary}>Cancel</Button>
+            <Button mode="contained" onPress={saveField} buttonColor={theme.colors.primary} textColor="#ffffff">Save</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  customHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    backgroundColor: '#2170A5',
+    elevation: 4,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
     flex: 1,
+  },
+  container: {
     backgroundColor: '#f5f5f5',
   },
   headerContainer: {
     elevation: 4,
     marginBottom: 16,
     backgroundColor: 'white',
+    overflow: 'visible',
   },
   headerBackground: {
     height: 100,
@@ -488,9 +533,14 @@ const styles = StyleSheet.create({
     marginTop: -60,
     marginBottom: 16,
     position: 'relative',
+    height: 120,
+    width: 120,
+    alignSelf: 'center',
   },
   avatarContainer: {
     position: 'relative',
+    height: 120,
+    width: 120,
   },
   avatar: {
     backgroundColor: 'white',
@@ -519,6 +569,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 4,
     borderColor: 'white',
+    alignSelf: 'center',
   },
   userName: {
     fontSize: 24,
@@ -580,6 +631,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 16,
     elevation: 2,
+    backgroundColor: '#ffffff'
   },
   activityContainer: {
     flexDirection: 'row',

@@ -235,12 +235,12 @@ const NotificationsList = ({ navigation }) => {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      {/* <View style={styles.header}>
         <Title>Notifications</Title>
         {unreadCount > 0 && (
           <Badge style={styles.badge}>{unreadCount}</Badge>
         )}
-      </View>
+      </View> */}
 
       <ScrollView
         style={styles.scrollView}
@@ -253,7 +253,7 @@ const NotificationsList = ({ navigation }) => {
         }
       >
         {notifications.length === 0 ? (
-          <Card style={styles.emptyCard}>
+          <Card style={[styles.emptyCard, {backgroundColor: theme.colors.surface}]}>
             <Card.Content style={styles.emptyContent}>
               <MaterialCommunityIcons
                 name="bell-outline"

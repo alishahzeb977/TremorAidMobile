@@ -133,7 +133,7 @@ const HomeScreen = ({ navigation }) => {
             {(user?.role === 'Reporter' || user?.effectiveRole === 'Reporter') && !user?.temporaryUserMode && (
               <Button
                 mode="outlined"
-                onPress={() => navigation.navigate('Reports')}
+                onPress={() => navigation.navigate('Assessment', { screen: 'SubmitManualReport' })}
                 style={styles.button}
                 icon="file-document-outline"
                 labelStyle={styles.buttonLabel}
@@ -164,7 +164,15 @@ const HomeScreen = ({ navigation }) => {
             
             <Button
               mode="outlined"
-              onPress={() => navigation.navigate('Notifications')}
+              onPress={() => {
+                const isReporter = user?.effectiveRole === 'Reporter' || user?.role === 'Reporter';
+                const screenName = isReporter ? 'ReporterNotifications' : 'NotificationsList';
+                // Navigate to Profile tab, then to ProfileMain, then to the notification screen
+                navigation.navigate('Profile', {
+                  screen: 'ProfileMain',
+                  params: { navigateTo: screenName }
+                });
+              }}
               style={styles.button}
               icon="bell-outline"
               labelStyle={styles.buttonLabel}

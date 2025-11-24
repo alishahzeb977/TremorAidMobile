@@ -783,7 +783,7 @@ const ResourceRequestScreen = () => {
             <Title style={styles.adminTitle}>Resource Requests</Title>
           </View>
         </View>
-        <Card style={styles.accessDeniedCard}>
+        <Card style={[styles.accessDeniedCard, {backgroundColor: theme.colors.surface}]}>
           <Card.Content>
             <Title style={styles.accessDeniedTitle}>Access Restricted</Title>
             <Paragraph style={styles.accessDeniedText}>
