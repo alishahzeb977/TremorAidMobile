@@ -1423,7 +1423,7 @@ const AftershockProbabilityScreen = ({ navigation }) => {
               </View>
             )}
             <View style={styles.chipContainer}>
-              <Chip icon="clock-outline" style={styles.chip}>
+              <Chip icon="clock-outline" style={[styles.chip, {backgroundColor: theme.colors.background}]}>
                 Last updated: {currentLocationRisk.lastUpdated}
               </Chip>
             </View>
@@ -1492,7 +1492,7 @@ const AftershockProbabilityScreen = ({ navigation }) => {
             onSubmitEditing={handleSearch}
             returnKeyType="search"
             right={<TextInput.Icon icon="map-search-outline" onPress={handleSearch} />}
-            style={styles.searchInput}
+            style={[styles.searchInput, {backgroundColor: theme.colors.background}]}
           />
           <Button 
             mode="contained" 
@@ -1931,6 +1931,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderRadius: 8,
     elevation: 2,
+    backgroundColor: 'white',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -2034,6 +2035,7 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     marginRight: 8,
+    backgroundColor: '#f6f6f6',
   },
   areaItem: {
     borderBottomWidth: 1,

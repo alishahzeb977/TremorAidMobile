@@ -4,3 +4,10 @@ scikit-learn
 joblib
 pandas
 httpx
+ultralytics
+tensorflow
+pillow
+reportlab
+matplotlib
+numpy
+python-multipart

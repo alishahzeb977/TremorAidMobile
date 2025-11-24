@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Text,
   Switch,
@@ -96,8 +97,13 @@ const Privacy = ({ navigation }) => {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <Surface style={styles.headerSurface}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }} edges={['top', 'left', 'right']}>
+      <ScrollView 
+        style={styles.container}
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+      >
+      <Surface style={[styles.headerSurface, {backgroundColor: theme.colors.surface}]}>
         <MaterialCommunityIcons 
           name="shield-lock" 
           size={48} 
@@ -163,7 +169,7 @@ const Privacy = ({ navigation }) => {
           )}
         />
         <Divider />
-        <List.Item
+        {/* <List.Item
           title="Emergency Contact Access"
           description="Allow access to emergency contacts during crises"
           left={props => <MaterialCommunityIcons {...props} name="phone-alert" size={24} color={theme.colors.primary} />}
@@ -174,12 +180,12 @@ const Privacy = ({ navigation }) => {
               color={theme.colors.primary}
             />
           )}
-        />
+        /> */}
       </Surface>
 
-      <Text style={styles.sectionTitle}>Data Usage</Text>
+      {/* <Text style={styles.sectionTitle}>Data Usage</Text> */}
 
-      <Surface style={styles.section}>
+      {/* <Surface style={styles.section}>
         <List.Item
           title="Data Collection"
           description="Allow collection of app usage data to improve services"
@@ -231,19 +237,19 @@ const Privacy = ({ navigation }) => {
             />
           )}
         />
-      </Surface>
+      </Surface> */}
 
       <Text style={styles.sectionTitle}>Your Data</Text>
 
       <Surface style={styles.section}>
-        <List.Item
+        {/* <List.Item
           title="Export Your Data"
           description="Download a copy of your personal data"
           left={props => <MaterialCommunityIcons {...props} name="download" size={24} color={theme.colors.primary} />}
           onPress={startExportData}
           right={props => <IconButton {...props} icon="chevron-right" />}
-        />
-        <Divider />
+        /> */}
+        {/* <Divider /> */}
         <List.Item
           title="Privacy Policy"
           description="Review our privacy policy"
@@ -287,7 +293,7 @@ const Privacy = ({ navigation }) => {
       </View>
 
       <Portal>
-        <Dialog visible={deleteDialogVisible} onDismiss={() => setDeleteDialogVisible(false)}>
+        <Dialog visible={deleteDialogVisible} onDismiss={() => setDeleteDialogVisible(false)} style={{backgroundColor: theme.colors.surface}}>
           <Dialog.Title>Delete Account Data</Dialog.Title>
           <Dialog.Content>
             <Text style={styles.deleteWarningText}>
@@ -342,17 +348,19 @@ const Privacy = ({ navigation }) => {
         action={{
           label: 'OK',
           onPress: () => setSnackbarVisible(false),
+          textColor:'#ffffff'
         }}
+        
       >
         Privacy settings saved successfully!
       </Snackbar>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: '#f5f5f5',
   },
   headerSurface: {
@@ -387,6 +395,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: 'hidden',
     elevation: 2,
+    backgroundColor: 'white',
   },
   buttonContainer: {
     margin: 16,

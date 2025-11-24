@@ -2,8 +2,9 @@
 # This script finds and updates ALL API base URLs in the project
 
 param(
-    [string]$oldIP = "10.139.234.15",
-    [string]$newIP = "192.168.18.42"
+    [string]$oldIP = "192.168.18.93",
+    [string]$newIP = "192.168.18.93"
+    # [string]$newIP (To be changed in next session when I change the IP/network) = 192.168.18.93
 )
 
 Write-Host "=== TremorAid IP Address Updater ===" -ForegroundColor Cyan
@@ -39,6 +40,7 @@ $files = @(
     "services\resourceService.js",
     "services\earthquakeService.js",
     "services\uploadService.js",
+    "services\damageAssessmentService.js",
     "utils\api.js",
     "config\api.js"
 )

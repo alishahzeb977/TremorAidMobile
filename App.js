@@ -6,11 +6,13 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Provider as PaperProvider, DefaultTheme, Appbar, Button, IconButton } from 'react-native-paper';
 import { Alert, View, Text, StatusBar, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // API Configuration
-const API_BASE_URL = 'http://192.168.18.42:3000';
+const API_BASE_URL = 'http://192.168.18.93:3000';
 
 // --- Module 1 Screens ---
 import SplashScreen from './screens/SplashScreen';
@@ -121,11 +123,25 @@ function AuthProvider({ children }) {
 
   React.useEffect(() => { 
     (async () => {
+      // Request permissions
       const cam = await ImagePicker.requestCameraPermissionsAsync();
       const media = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (cam.status !== 'granted' || media.status !== 'granted') Alert.alert("Permissions Required", "Camera and Media Library permissions are needed.");
+      
+      // Load saved user session
+      try {
+        const savedUser = await AsyncStorage.getItem('user');
+        if (savedUser) {
+          const userData = JSON.parse(savedUser);
+          console.log('✅ Restored user session:', userData.email);
+          setUser(userData);
+        }
+      } catch (error) {
+        console.error('❌ Failed to restore user session:', error);
+      }
+      
+      setIsLoading(false);
     })();
-    setTimeout(() => setIsLoading(false), 2000);
   }, []);
 
   React.useEffect(() => { 
@@ -169,6 +185,10 @@ function AuthProvider({ children }) {
           reporterStatus: result.user.reporterStatus || null,
           userType: result.user.userType
         };
+        
+        // Save user session
+        await AsyncStorage.setItem('user', JSON.stringify(userData));
+        console.log('💾 User session saved');
         
         setUser(userData);
         _mockProcessPendingAISubmissions(userData.email); 
@@ -264,7 +284,15 @@ function AuthProvider({ children }) {
       return false;
     }
   };
-  const logout = () => setUser(null);
+  const logout = async () => {
+    try {
+      await AsyncStorage.removeItem('user');
+      console.log('🗑️ User session cleared');
+    } catch (error) {
+      console.error('❌ Failed to clear user session:', error);
+    }
+    setUser(null);
+  };
   
   const updateUser = (updatedData) => {
     if (user) {
@@ -486,7 +514,7 @@ const ReportStack = () => (
       name="SubmitBuildingAI" 
       component={SubmitBuildingScreen} 
       options={({ navigation }) => ({
-        title: 'Submit Building for AI',
+        title: 'Submit Images for AI',
         headerBackTitleVisible: false,
         headerLeft: () => (
           <IconButton 
@@ -659,7 +687,17 @@ const AppTabs = () => {
 };
 
 export default function App() { 
-  return ( <PaperProvider theme={theme}><AuthProvider><NavigationContainer><RootNavigator /></NavigationContainer></AuthProvider></PaperProvider> );
+  return ( 
+    <SafeAreaProvider>
+      <PaperProvider theme={theme}>
+        <AuthProvider>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </AuthProvider>
+      </PaperProvider>
+    </SafeAreaProvider>
+  );
 }
 
 const RootNavigator = () => { 

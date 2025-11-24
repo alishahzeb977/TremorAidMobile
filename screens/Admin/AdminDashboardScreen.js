@@ -20,7 +20,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../App';
 
-const API_BASE_URL = 'http://192.168.18.42:3000';
+const API_BASE_URL = 'http://192.168.18.93:3000';
 
 // Mock user data for demonstration
 const mockUsers = [

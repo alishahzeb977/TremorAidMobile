@@ -7,7 +7,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as Location from 'expo-location';
 import { getStatusBarHeight } from '../components/StatusBarComponent';
 
-const API_BASE_URL = 'http://192.168.18.42:3000';
+const API_BASE_URL = 'http://192.168.18.93:3000';
 
 // Define the static styles that don't depend on theme
 const baseStyles = StyleSheet.create({
@@ -702,7 +702,7 @@ const ResourceRequestScreen = () => {
             <Title style={styles.adminTitle}>Resource Requests</Title>
           </View>
         </View>
-        <Card style={styles.accessDeniedCard}>
+        <Card style={[styles.accessDeniedCard, {backgroundColor: theme.colors.surface}]}>
           <Card.Content>
             <Title style={styles.accessDeniedTitle}>Access Restricted</Title>
             <Paragraph style={styles.accessDeniedText}>
