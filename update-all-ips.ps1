@@ -2,9 +2,9 @@
 # This script finds and updates ALL API base URLs in the project
 
 param(
-    [string]$oldIP = "192.168.18.93",
-    [string]$newIP = "192.168.18.93"
-    # [string]$newIP (To be changed in next session when I change the IP/network) = 192.168.18.93
+    # [string]$oldIP = "192.168.56.1",
+    [string]$oldIP = "192.168.18.27",
+    [string]$newIP = "192.168.18.27"
 )
 
 Write-Host "=== TremorAid IP Address Updater ===" -ForegroundColor Cyan

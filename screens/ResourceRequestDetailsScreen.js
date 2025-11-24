@@ -6,7 +6,7 @@ import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
 
-const API_BASE_URL = 'http://192.168.18.93:3000';
+const API_BASE_URL = 'http://192.168.18.27:3000';
 
 const ResourceRequestDetailsScreen = () => {
   const navigation = useNavigation();
@@ -109,12 +109,12 @@ const ResourceRequestDetailsScreen = () => {
         <Card.Content>
           <View style={styles.headerRow}>
             <MaterialCommunityIcons 
-              name={getTypeIcon(request.type || 'supplies')} 
+              name="package-variant" 
               size={36} 
               color={theme.colors.primary} 
             />
             <View style={styles.headerTitleContainer}>
-              <Title style={styles.headerTitle}>{request.title || 'Request Details'}</Title>
+              <Title style={styles.headerTitle}>Request Details</Title>
               <Chip 
                 style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status || 'pending')}20` }]}
                 textStyle={{ color: getStatusColor(request.status || 'pending') }}
@@ -126,11 +126,11 @@ const ResourceRequestDetailsScreen = () => {
           
           <Paragraph style={styles.location}>
             <MaterialCommunityIcons name="map-marker" size={16} color="#757575" />
-            {' ' + request.location}
+            {' ' + (typeof request.location === 'string' ? request.location : request.location?.address || 'Location not specified')}
           </Paragraph>
           
           <Paragraph style={styles.submissionDate}>
-            Submitted on {new Date(request.createdAt || request.submitDate).toLocaleDateString()} at {new Date(request.createdAt || request.submitDate).toLocaleTimeString()}
+            Submitted on {new Date(request.createdAt).toLocaleDateString()} at {new Date(request.createdAt).toLocaleTimeString()}
           </Paragraph>
         </Card.Content>
       </Card>
@@ -140,9 +140,11 @@ const ResourceRequestDetailsScreen = () => {
           <Title style={styles.sectionTitle}>Request Details</Title>
           
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Type:</Text>
+            <Text style={styles.detailLabel}>Categories:</Text>
             <Text style={styles.detailValue}>
-              {(request.type || 'supplies').charAt(0).toUpperCase() + (request.type || 'supplies').slice(1)} Request
+              {request.items ? [...new Set(request.items.map(item => item.category))].map(cat => 
+                cat.charAt(0).toUpperCase() + cat.slice(1)
+              ).join(', ') : 'N/A'}
             </Text>
           </View>
           
@@ -157,7 +159,7 @@ const ResourceRequestDetailsScreen = () => {
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>People Affected:</Text>
-            <Text style={styles.detailValue}>{request.peopleAffected || 'N/A'}</Text>
+            <Text style={styles.detailValue}>{request.affectedPeople || 'N/A'}</Text>
           </View>
           
           <Divider style={styles.divider} />
@@ -170,46 +172,46 @@ const ResourceRequestDetailsScreen = () => {
           <Text style={styles.contactTitle}>Contact Information</Text>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Name:</Text>
-            <Text style={styles.detailValue}>{request.contactPerson || 'N/A'}</Text>
+            <Text style={styles.detailValue}>{request.userName || 'N/A'}</Text>
           </View>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Phone:</Text>
             <Text style={styles.detailValue}>{request.contactPhone || 'N/A'}</Text>
           </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Email:</Text>
+            <Text style={styles.detailValue}>{request.userEmail || 'N/A'}</Text>
+          </View>
         </Card.Content>
       </Card>
       
-      {request.type === 'supplies' && request.items && Array.isArray(request.items) && request.items.length > 0 && (
+      {request.items && Array.isArray(request.items) && request.items.length > 0 && (
         <Card style={styles.card}>
           <Card.Content>
             <Title style={styles.sectionTitle}>Requested Items</Title>
             
             <DataTable>
               <DataTable.Header>
+                <DataTable.Title>Category</DataTable.Title>
                 <DataTable.Title>Item</DataTable.Title>
-                <DataTable.Title numeric>Quantity</DataTable.Title>
-                <DataTable.Title>Unit</DataTable.Title>
+                <DataTable.Title numeric>Qty</DataTable.Title>
               </DataTable.Header>
               
-              {request.items && request.items.length > 0 ? request.items.map((item, index) => (
+              {request.items.map((item, index) => (
                 <DataTable.Row key={index}>
-                  <DataTable.Cell>{item.name}</DataTable.Cell>
-                  <DataTable.Cell numeric>{item.quantity}</DataTable.Cell>
-                  <DataTable.Cell>{item.unit}</DataTable.Cell>
+                  <DataTable.Cell>
+                    {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
+                  </DataTable.Cell>
+                  <DataTable.Cell>{item.itemName}</DataTable.Cell>
+                  <DataTable.Cell numeric>{item.quantity} {item.unit}</DataTable.Cell>
                 </DataTable.Row>
-              )) : (
-                <DataTable.Row>
-                  <DataTable.Cell>No items specified</DataTable.Cell>
-                  <DataTable.Cell numeric>-</DataTable.Cell>
-                  <DataTable.Cell>-</DataTable.Cell>
-                </DataTable.Row>
-              )}
+              ))}
             </DataTable>
           </Card.Content>
         </Card>
       )}
       
-      {request.coordinates && (
+      {request.location && typeof request.location === 'object' && request.location.latitude && request.location.longitude && (
         <Card style={styles.card}>
           <Card.Content>
             <Title style={styles.sectionTitle}>Location</Title>
@@ -218,21 +220,57 @@ const ResourceRequestDetailsScreen = () => {
               <MapView
                 style={styles.map}
                 initialRegion={{
-                  latitude: request.coordinates.latitude,
-                  longitude: request.coordinates.longitude,
+                  latitude: request.location.latitude,
+                  longitude: request.location.longitude,
                   latitudeDelta: 0.01,
                   longitudeDelta: 0.01,
                 }}
               >
                 <Marker
                   coordinate={{
-                    latitude: request.coordinates.latitude,
-                    longitude: request.coordinates.longitude,
+                    latitude: request.location.latitude,
+                    longitude: request.location.longitude,
                   }}
-                  title={request.location}
+                  title={request.location.address}
                 />
               </MapView>
             </View>
+          </Card.Content>
+        </Card>
+      )}
+      
+      {request.assignedReliefCenter && request.assignedReliefCenter.centerName && (
+        <Card style={styles.card}>
+          <Card.Content>
+            <Title style={styles.sectionTitle}>Assignment</Title>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Relief Center:</Text>
+              <Text style={styles.detailValue}>{request.assignedReliefCenter.centerName}</Text>
+            </View>
+            {request.assignedReliefCenter.distance && (
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Distance:</Text>
+                <Text style={styles.detailValue}>{request.assignedReliefCenter.distance.toFixed(1)} km</Text>
+              </View>
+            )}
+          </Card.Content>
+        </Card>
+      )}
+      
+      {request.escalatedToSuperAdmin && (
+        <Card style={[styles.card, { backgroundColor: '#FFF3E0' }]}>
+          <Card.Content>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <MaterialCommunityIcons name="alert" size={24} color="#F57C00" />
+              <Text style={{ marginLeft: 8, fontSize: 16, color: '#F57C00', fontWeight: 'bold' }}>
+                Escalated to Super Admin
+              </Text>
+            </View>
+            {request.escalationReason && (
+              <Text style={{ marginTop: 8, fontSize: 14, color: '#666' }}>
+                {request.escalationReason}
+              </Text>
+            )}
           </Card.Content>
         </Card>
       )}
@@ -241,21 +279,22 @@ const ResourceRequestDetailsScreen = () => {
         <Card.Content>
           <Title style={styles.sectionTitle}>Status Updates</Title>
           
-          {request.statusUpdates && request.statusUpdates.length > 0 ? request.statusUpdates.map((update, index) => (
+          {request.routingHistory && request.routingHistory.length > 0 ? request.routingHistory.map((update, index) => (
             <View key={index} style={styles.updateEntry}>
               <View style={styles.updateHeader}>
                 <Chip 
-                  style={[styles.updateStatusChip, { backgroundColor: `${getStatusColor(update.status)}20` }]}
-                  textStyle={{ color: getStatusColor(update.status) }}
+                  style={[styles.updateStatusChip, { backgroundColor: `${getStatusColor(update.action)}20` }]}
+                  textStyle={{ color: getStatusColor(update.action) }}
                 >
-                  {update.status.charAt(0).toUpperCase() + update.status.slice(1)}
+                  {update.action.charAt(0).toUpperCase() + update.action.slice(1)}
                 </Chip>
                 <Text style={styles.updateDate}>
-                  {new Date(update.date).toLocaleDateString()} at {new Date(update.date).toLocaleTimeString()}
+                  {new Date(update.timestamp).toLocaleDateString()} at {new Date(update.timestamp).toLocaleTimeString()}
                 </Text>
               </View>
-              {update.note && (
-                <Text style={styles.updateNote}>{update.note}</Text>
+              <Text style={styles.updateNote}>{update.centerName}</Text>
+              {update.reason && (
+                <Text style={styles.updateNote}>Reason: {update.reason}</Text>
               )}
             </View>
           )) : (
@@ -280,9 +319,8 @@ const ResourceRequestDetailsScreen = () => {
           <>
             <Button 
               mode="contained"
-              onPress={() => navigation.navigate('ResourceRequestScreen', { 
-                screen: 'HandleResourceRequestScreen', 
-                params: { requestId: request.id }
+              onPress={() => navigation.navigate('HandleResourceRequestScreen', { 
+                requestId: request._id 
               })}
               style={styles.handleButton}
             >
@@ -290,25 +328,13 @@ const ResourceRequestDetailsScreen = () => {
             </Button>
           </>
         ) : (
-          <>
-            {request.status === 'pending' && (
-              <Button 
-                mode="outlined"
-                onPress={() => navigation.navigate('EditResourceRequest', { requestId: request.id })}
-                style={styles.editButton}
-                icon="pencil"
-              >
-                Edit Request
-              </Button>
-            )}
-            <Button 
-              mode="contained"
-              onPress={() => navigation.goBack()}
-              style={styles.backButton}
-            >
-              Back to List
-            </Button>
-          </>
+          <Button 
+            mode="contained"
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            Back to List
+          </Button>
         )}
       </View>
     </ScrollView>

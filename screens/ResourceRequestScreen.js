@@ -1,13 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, ScrollView, TouchableOpacity, Alert, RefreshControl } from 'react-native';
-import { Card, Title, Paragraph, Button, Text, TextInput, RadioButton, Chip, List, FAB, Divider, useTheme, SegmentedButtons } from 'react-native-paper';
+import { Card, Title, Paragraph, Button, Text, TextInput, RadioButton, Chip, List, FAB, Divider, useTheme, SegmentedButtons, Checkbox } from 'react-native-paper';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as Location from 'expo-location';
 import { getStatusBarHeight } from '../components/StatusBarComponent';
+import { 
+  INVENTORY_CATEGORIES, 
+  INVENTORY_ITEMS, 
+  CATEGORY_CONFIG, 
+  getItemsByCategory,
+  getItemDisplayName,
+  getItemUnit,
+  URGENCY_LEVELS
+} from '../utils/inventoryConstants';
 
-const API_BASE_URL = 'http://192.168.18.93:3000';
+const API_BASE_URL = 'http://192.168.18.27:3000';
 
 // Define the static styles that don't depend on theme
 const baseStyles = StyleSheet.create({
@@ -266,16 +275,14 @@ const ResourceRequestScreen = () => {
   
   const [activeTab, setActiveTab] = useState('create'); // 'create' or 'history'
   const [adminTab, setAdminTab] = useState('pending'); // 'pending' or 'managed' for admin view
-  const [requestType, setRequestType] = useState('supplies'); // 'supplies', 'logistics', 'shelter', or 'medical'
+  const [selectedCategories, setSelectedCategories] = useState([]); // ['shelter', 'medical', 'food', 'logistics']
+  const [selectedItems, setSelectedItems] = useState({}); // { shelter: { tents: { selected: true, quantity: 10 } } }
   const [requestData, setRequestData] = useState({
-    title: '',
     description: '',
     location: '',
     urgency: 'medium',
-    peopleAffected: '',
-    contactPerson: user?.name || '',
+    affectedPeople: '',
     contactPhone: '',
-    items: []
   });
   const [currentLocation, setCurrentLocation] = useState(null);
   const [requestHistory, setRequestHistory] = useState([]);
@@ -382,24 +389,49 @@ const ResourceRequestScreen = () => {
     })();
   }, [isAdmin, user, route.params?.refresh]);
 
-  const handleAddItem = () => {
-    // Add a new empty item to the items array
-    setRequestData({
-      ...requestData,
-      items: [...requestData.items, { name: '', quantity: '1', unit: '' }]
-    });
+  // Category selection handlers
+  const toggleCategory = (category) => {
+    if (selectedCategories.includes(category)) {
+      // Remove category and its items
+      setSelectedCategories(selectedCategories.filter(c => c !== category));
+      const newItems = { ...selectedItems };
+      delete newItems[category];
+      setSelectedItems(newItems);
+    } else {
+      // Add category
+      setSelectedCategories([...selectedCategories, category]);
+    }
   };
 
-  const updateItem = (index, field, value) => {
-    const updatedItems = [...requestData.items];
-    updatedItems[index] = { ...updatedItems[index], [field]: value };
-    setRequestData({ ...requestData, items: updatedItems });
+  const toggleItem = (category, itemId) => {
+    const newItems = { ...selectedItems };
+    if (!newItems[category]) {
+      newItems[category] = {};
+    }
+    
+    if (newItems[category][itemId]) {
+      // Remove item
+      delete newItems[category][itemId];
+      if (Object.keys(newItems[category]).length === 0) {
+        delete newItems[category];
+      }
+    } else {
+      // Add item with default quantity
+      newItems[category][itemId] = {
+        selected: true,
+        quantity: 1
+      };
+    }
+    
+    setSelectedItems(newItems);
   };
 
-  const removeItem = (index) => {
-    const updatedItems = [...requestData.items];
-    updatedItems.splice(index, 1);
-    setRequestData({ ...requestData, items: updatedItems });
+  const updateItemQuantity = (category, itemId, quantity) => {
+    const newItems = { ...selectedItems };
+    if (newItems[category] && newItems[category][itemId]) {
+      newItems[category][itemId].quantity = parseInt(quantity) || 1;
+      setSelectedItems(newItems);
+    }
   };
 
   const getCurrentLocation = async () => {
@@ -448,32 +480,59 @@ const ResourceRequestScreen = () => {
 
   const handleSubmitRequest = async () => {
     // Validate form
-    if (!requestData.title || !requestData.location) {
-      Alert.alert('Validation Error', 'Please fill out all required fields');
+    if (!requestData.location) {
+      Alert.alert('Validation Error', 'Please provide a location');
+      return;
+    }
+
+    if (selectedCategories.length === 0) {
+      Alert.alert('Validation Error', 'Please select at least one category');
+      return;
+    }
+
+    // Check if at least one item is selected
+    const hasItems = Object.keys(selectedItems).length > 0;
+    if (!hasItems) {
+      Alert.alert('Validation Error', 'Please select at least one item from the categories');
       return;
     }
 
     try {
       setSubmitting(true);
 
-      // Prepare request payload
+      // Build items array from selectedItems
+      const items = [];
+      Object.keys(selectedItems).forEach(category => {
+        Object.keys(selectedItems[category]).forEach(itemId => {
+          const itemData = selectedItems[category][itemId];
+          items.push({
+            category,
+            itemName: itemId,
+            quantity: itemData.quantity,
+            unit: getItemUnit(itemId)
+          });
+        });
+      });
+
+      // Prepare request payload matching backend schema
       const requestPayload = {
-        title: requestData.title,
-        type: requestType,
-        location: requestData.location,
-        description: requestData.description,
+        userId: user.id || user._id,
+        userName: user.name || user.fullName,
+        userEmail: user.email,
+        contactPhone: requestData.contactPhone || user.phone,
+        location: {
+          latitude: currentLocation?.coords?.latitude,
+          longitude: currentLocation?.coords?.longitude,
+          address: requestData.location
+        },
+        items: items,
         urgency: requestData.urgency,
-        peopleAffected: parseInt(requestData.peopleAffected) || 0,
-        contactPerson: requestData.contactPerson || user?.name || '',
-        contactPhone: requestData.contactPhone,
-        requesterEmail: user.email,
-        items: requestData.items.filter(item => item.name.trim() !== ''), // Only include non-empty items
-        // Include coordinates if available
-        coordinates: currentLocation ? {
-          latitude: currentLocation.coords.latitude,
-          longitude: currentLocation.coords.longitude
-        } : null
+        description: requestData.description,
+        affectedPeople: parseInt(requestData.affectedPeople) || 0,
+        status: 'pending'
       };
+
+      console.log('📤 Submitting request:', requestPayload);
 
       const response = await fetch(`${API_BASE_URL}/api/resource-requests`, {
         method: 'POST',
@@ -485,31 +544,49 @@ const ResourceRequestScreen = () => {
 
       if (response.ok) {
         const result = await response.json();
+        console.log('✅ Request submitted:', result);
         
         // Reset form
         setRequestData({
-          title: '',
           description: '',
           location: '',
           urgency: 'medium',
-          peopleAffected: '',
-          contactPerson: user?.name || '',
+          affectedPeople: '',
           contactPhone: '',
-          items: []
         });
+        setSelectedCategories([]);
+        setSelectedItems({});
 
         // Refresh the request history
         await fetchResourceRequests();
 
-        // Show success and switch to history tab
-        Alert.alert('Success', 'Resource request submitted successfully!');
-        setActiveTab('history');
+        // Show success message with assignment info
+        if (result.data?.assignedReliefCenter) {
+          Alert.alert(
+            'Request Submitted Successfully!', 
+            `Your request has been assigned to ${result.data.assignedReliefCenter.centerName} (${result.data.assignedReliefCenter.distance?.toFixed(1)} km away).`,
+            [{ text: 'OK', onPress: () => setActiveTab('history') }]
+          );
+        } else if (result.data?.escalatedToSuperAdmin) {
+          Alert.alert(
+            'Request Escalated',
+            'No relief centers are available nearby. Your request has been escalated to the Super Admin for direct handling.',
+            [{ text: 'OK', onPress: () => setActiveTab('history') }]
+          );
+        } else {
+          Alert.alert(
+            'Success', 
+            'Resource request submitted successfully!',
+            [{ text: 'OK', onPress: () => setActiveTab('history') }]
+          );
+        }
       } else {
         const errorData = await response.json();
+        console.error('❌ Submit error:', errorData);
         Alert.alert('Error', errorData.message || 'Failed to submit resource request');
       }
     } catch (error) {
-      console.error('Error submitting resource request:', error);
+      console.error('❌ Network error:', error);
       Alert.alert('Error', 'Network error while submitting request');
     } finally {
       setSubmitting(false);
@@ -606,8 +683,12 @@ const ResourceRequestScreen = () => {
                     />
                   </View>
                   <View style={styles.requestInfo}>
-                    <Title style={styles.requestTitle}>{request.title}</Title>
-                    <Paragraph style={styles.requestLocation}>{request.location}</Paragraph>
+                    <Title style={styles.requestTitle}>
+                      {request.items?.map(item => item.itemName).join(', ') || 'Resource Request'}
+                    </Title>
+                    <Paragraph style={styles.requestLocation}>
+                      {typeof request.location === 'string' ? request.location : request.location?.address || 'Location not specified'}
+                    </Paragraph>
                   </View>
                 </View>
                 
@@ -748,100 +829,104 @@ const ResourceRequestScreen = () => {
             <Card.Content>
               <Title style={styles.cardTitle}>Create New Resource Request</Title>
               
-              <Text style={styles.sectionTitle}>Request Type</Text>
+              {/* Step 1: Select Categories */}
+              <Text style={styles.sectionTitle}>Step 1: Select Categories</Text>
+              <Text style={{color: '#666', marginBottom: 12}}>
+                Choose the types of resources you need
+              </Text>
               <View style={styles.requestTypeContainer}>
-                <TouchableOpacity 
-                  style={[
-                    styles.requestTypeButton,
-                    requestType === 'supplies' && styles.selectedRequestType
-                  ]}
-                  onPress={() => setRequestType('supplies')}
-                >
-                  <MaterialCommunityIcons 
-                    name="package-variant" 
-                    size={28} 
-                    color={requestType === 'supplies' ? theme.colors.primary : '#757575'} 
-                  />
-                  <Text style={[
-                    styles.requestTypeText,
-                    requestType === 'supplies' && styles.selectedRequestTypeText
-                  ]}>Supplies</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[
-                    styles.requestTypeButton,
-                    requestType === 'logistics' && styles.selectedRequestType
-                  ]}
-                  onPress={() => setRequestType('logistics')}
-                >
-                  <MaterialCommunityIcons 
-                    name="truck" 
-                    size={28} 
-                    color={requestType === 'logistics' ? theme.colors.primary : '#757575'} 
-                  />
-                  <Text style={[
-                    styles.requestTypeText,
-                    requestType === 'logistics' && styles.selectedRequestTypeText
-                  ]}>Logistics</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[
-                    styles.requestTypeButton,
-                    requestType === 'shelter' && styles.selectedRequestType
-                  ]}
-                  onPress={() => setRequestType('shelter')}
-                >
-                  <MaterialCommunityIcons 
-                    name="home-roof" 
-                    size={28} 
-                    color={requestType === 'shelter' ? theme.colors.primary : '#757575'} 
-                  />
-                  <Text style={[
-                    styles.requestTypeText,
-                    requestType === 'shelter' && styles.selectedRequestTypeText
-                  ]}>Shelter</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[
-                    styles.requestTypeButton,
-                    requestType === 'medical' && styles.selectedRequestType
-                  ]}
-                  onPress={() => setRequestType('medical')}
-                >
-                  <MaterialCommunityIcons 
-                    name="medical-bag" 
-                    size={28} 
-                    color={requestType === 'medical' ? theme.colors.primary : '#757575'} 
-                  />
-                  <Text style={[
-                    styles.requestTypeText,
-                    requestType === 'medical' && styles.selectedRequestTypeText
-                  ]}>Medical</Text>
-                </TouchableOpacity>
+                {Object.keys(CATEGORY_CONFIG).map(categoryKey => {
+                  const config = CATEGORY_CONFIG[categoryKey];
+                  const isSelected = selectedCategories.includes(categoryKey);
+                  
+                  return (
+                    <TouchableOpacity 
+                      key={categoryKey}
+                      style={[
+                        styles.requestTypeButton,
+                        isSelected && { backgroundColor: config.bgColor, borderColor: config.color, borderWidth: 2 }
+                      ]}
+                      onPress={() => toggleCategory(categoryKey)}
+                    >
+                      <MaterialCommunityIcons 
+                        name={config.icon} 
+                        size={28} 
+                        color={isSelected ? config.color : '#757575'} 
+                      />
+                      <Text style={[
+                        styles.requestTypeText,
+                        isSelected && { color: config.color, fontWeight: 'bold' }
+                      ]}>
+                        {config.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+              
+              {/* Step 2: Select Items from Categories */}
+              {selectedCategories.length > 0 && (
+                <>
+                  <Divider style={styles.divider} />
+                  <Text style={styles.sectionTitle}>Step 2: Select Items</Text>
+                  <Text style={{color: '#666', marginBottom: 12}}>
+                    Choose specific items and quantities
+                  </Text>
+                  
+                  {selectedCategories.map(categoryKey => {
+                    const config = CATEGORY_CONFIG[categoryKey];
+                    const items = getItemsByCategory(categoryKey);
+                    
+                    return (
+                      <View key={categoryKey} style={{marginBottom: 16}}>
+                        <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 8}}>
+                          <MaterialCommunityIcons 
+                            name={config.icon} 
+                            size={20} 
+                            color={config.color} 
+                          />
+                          <Text style={{fontSize: 16, fontWeight: '600', marginLeft: 8, color: config.color}}>
+                            {config.name}
+                          </Text>
+                        </View>
+                        
+                        {items.map(item => {
+                          const isItemSelected = selectedItems[categoryKey]?.[item.id];
+                          
+                          return (
+                            <View key={item.id} style={{flexDirection: 'row', alignItems: 'center', marginBottom: 8, paddingLeft: 28}}>
+                              <Checkbox
+                                status={isItemSelected ? 'checked' : 'unchecked'}
+                                onPress={() => toggleItem(categoryKey, item.id)}
+                                color={config.color}
+                              />
+                              <Text style={{flex: 1, marginLeft: 8}}>{item.label}</Text>
+                              {isItemSelected && (
+                                <View style={{flexDirection: 'row', alignItems: 'center'}}>
+                                  <TextInput
+                                    mode="outlined"
+                                    dense
+                                    keyboardType="numeric"
+                                    value={selectedItems[categoryKey][item.id].quantity.toString()}
+                                    onChangeText={(text) => updateItemQuantity(categoryKey, item.id, text)}
+                                    style={{width: 70, marginRight: 8}}
+                                  />
+                                  <Text style={{color: '#666', width: 50}}>{item.unit}</Text>
+                                </View>
+                              )}
+                            </View>
+                          );
+                        })}
+                      </View>
+                    );
+                  })}
+                </>
+              )}
               
               <Divider style={styles.divider} />
               
-              <TextInput 
-                label="Request Title *"
-                value={requestData.title}
-                onChangeText={text => setRequestData({...requestData, title: text})}
-                mode="outlined"
-                style={styles.input}
-              />
-              
-              <TextInput 
-                label="Description"
-                value={requestData.description}
-                onChangeText={text => setRequestData({...requestData, description: text})}
-                mode="outlined"
-                style={styles.input}
-                multiline
-                numberOfLines={3}
-              />
+              {/* Step 3: Location & Description */}
+              <Text style={styles.sectionTitle}>Step 3: Location & Details</Text>
               
               <TextInput 
                 label="Location *"
@@ -856,44 +941,27 @@ const ResourceRequestScreen = () => {
                     disabled={locationLoading}
                   />
                 }
-                placeholder="Enter location or tap GPS icon for current location"
+                placeholder="Enter location or tap GPS icon"
               />
               
-              <View style={styles.formRow}>
-                <View style={styles.formRowItem}>
-                  <Text style={styles.labelText}>Urgency Level</Text>
-                  <RadioButton.Group
-                    value={requestData.urgency}
-                    onValueChange={value => setRequestData({...requestData, urgency: value})}
-                  >
-                    <View style={styles.radioRow}>
-                      <RadioButton.Item label="Low" value="low" />
-                      <RadioButton.Item label="Medium" value="medium" />
-                      <RadioButton.Item label="High" value="high" />
-                    </View>
-                  </RadioButton.Group>
-                </View>
-              </View>
+              <TextInput 
+                label="Situation Description"
+                value={requestData.description}
+                onChangeText={text => setRequestData({...requestData, description: text})}
+                mode="outlined"
+                style={styles.input}
+                multiline
+                numberOfLines={3}
+                placeholder="Describe the situation and why resources are needed"
+              />
               
               <TextInput 
                 label="Number of People Affected"
-                value={requestData.peopleAffected}
-                onChangeText={text => setRequestData({...requestData, peopleAffected: text})}
+                value={requestData.affectedPeople}
+                onChangeText={text => setRequestData({...requestData, affectedPeople: text})}
                 mode="outlined"
                 style={styles.input}
                 keyboardType="number-pad"
-              />
-              
-              <Divider style={styles.divider} />
-              
-              <Text style={styles.sectionTitle}>Contact Information</Text>
-              
-              <TextInput 
-                label="Contact Person"
-                value={requestData.contactPerson}
-                onChangeText={text => setRequestData({...requestData, contactPerson: text})}
-                mode="outlined"
-                style={styles.input}
               />
               
               <TextInput 
@@ -903,61 +971,26 @@ const ResourceRequestScreen = () => {
                 mode="outlined"
                 style={styles.input}
                 keyboardType="phone-pad"
+                placeholder={user?.phone || '+92 XXX XXXXXXX'}
               />
               
-              {requestType === 'supplies' && (
-                <>
-                  <Divider style={styles.divider} />
-                  
-                  <View style={styles.itemsHeader}>
-                    <Text style={styles.sectionTitle}>Requested Items</Text>
-                    <Button 
-                      mode="contained" 
-                      icon="plus" 
-                      onPress={handleAddItem}
-                      style={styles.addItemButton}
-                    >
-                      Add Item
-                    </Button>
-                  </View>
-                  
-                  {requestData.items.map((item, index) => (
-                    <View key={index} style={styles.itemContainer}>
-                      <View style={styles.itemRow}>
-                        <TextInput 
-                          label="Item Name"
-                          value={item.name}
-                          onChangeText={text => updateItem(index, 'name', text)}
-                          mode="outlined"
-                          style={[styles.input, styles.itemInput]}
-                        />
-                        <TextInput 
-                          label="Qty"
-                          value={item.quantity}
-                          onChangeText={text => updateItem(index, 'quantity', text)}
-                          mode="outlined"
-                          style={[styles.input, styles.qtyInput]}
-                          keyboardType="number-pad"
-                        />
-                        <TextInput 
-                          label="Unit"
-                          value={item.unit}
-                          onChangeText={text => updateItem(index, 'unit', text)}
-                          mode="outlined"
-                          style={[styles.input, styles.unitInput]}
-                          placeholder="kg, box"
-                        />
-                        <TouchableOpacity 
-                          onPress={() => removeItem(index)}
-                          style={styles.removeItemButton}
-                        >
-                          <MaterialCommunityIcons name="close" size={24} color="#F44336" />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  ))}
-                </>
-              )}
+              <Divider style={styles.divider} />
+              
+              {/* Step 4: Urgency Level */}
+              <Text style={styles.sectionTitle}>Step 4: Urgency Level</Text>
+              <RadioButton.Group
+                value={requestData.urgency}
+                onValueChange={value => setRequestData({...requestData, urgency: value})}
+              >
+                {Object.values(URGENCY_LEVELS).map(level => (
+                  <RadioButton.Item 
+                    key={level.value}
+                    label={level.label} 
+                    value={level.value}
+                    color={level.color}
+                  />
+                ))}
+              </RadioButton.Group>
             </Card.Content>
             <Card.Actions style={styles.cardActions}>
               <Button
@@ -972,7 +1005,7 @@ const ResourceRequestScreen = () => {
                 onPress={handleSubmitRequest}
                 style={styles.submitButton}
                 loading={submitting}
-                disabled={submitting}
+                disabled={submitting || selectedCategories.length === 0}
               >
                 {submitting ? 'Submitting...' : 'Submit Request'}
               </Button>
@@ -1031,8 +1064,12 @@ const ResourceRequestScreen = () => {
                       />
                     </View>
                     <View style={styles.requestInfo}>
-                      <Title style={styles.requestTitle}>{request.title}</Title>
-                      <Paragraph style={styles.requestLocation}>{request.location}</Paragraph>
+                      <Title style={styles.requestTitle}>
+                        {request.items?.map(item => item.itemName).join(', ') || 'Resource Request'}
+                      </Title>
+                      <Paragraph style={styles.requestLocation}>
+                        {typeof request.location === 'string' ? request.location : request.location?.address || 'Location not specified'}
+                      </Paragraph>
                     </View>
                   </View>
                   

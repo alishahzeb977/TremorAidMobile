@@ -19,7 +19,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 // API Configuration
-const API_BASE_URL = 'http://192.168.18.93:3000';
+const API_BASE_URL = 'http://192.168.18.27:3000';
 
 // Default avatar for users without profile image
 const defaultAvatar = 'https://randomuser.me/api/portraits/lego/1.jpg';

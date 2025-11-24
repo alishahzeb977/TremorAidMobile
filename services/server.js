@@ -199,10 +199,12 @@ app.post('/api/auth/register', async (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
   try {
     console.log('🔐 Login request for:', req.body.email);
+    console.log('📥 Request body:', { email: req.body.email, userType: req.body.userType, hasPassword: !!req.body.password });
     
     const { email, password, userType } = req.body;
     
     if (!email || !password) {
+      console.log('❌ Missing email or password');
       return res.status(400).json({
         success: false,
         message: 'Email and password are required'
@@ -210,22 +212,26 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const result = await authService.loginUser(email, password);
+    console.log('📤 Login result:', { success: result.success, message: result.message, hasUser: !!result.user, userType: result.user?.userType });
     
     if (result.success) {
       // Optional: Check if user type matches requested type
       if (userType && result.user.userType !== userType) {
+        console.log('❌ User type mismatch:', { expected: userType, actual: result.user.userType });
         return res.status(401).json({
           success: false,
           message: `This account is not registered as ${userType === 'citizen' ? 'User' : userType}`
         });
       }
       
+      console.log('✅ Login successful for:', email);
       res.json(result);
     } else {
+      console.log('❌ Login failed:', result.message);
       res.status(401).json(result);
     }
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('❌ Login error:', error);
     res.status(500).json({
       success: false,
       message: 'Internal server error'
@@ -699,6 +705,169 @@ app.put('/api/admin/reporter-status', async (req, res) => {
   }
 });
 
+// ======================== RELIEF CENTER ROUTES ========================
+
+// @route   GET /api/relief-centers
+// @desc    Get all active relief centers
+// @access  Public
+app.get('/api/relief-centers', async (req, res) => {
+  try {
+    console.log('🔍 Relief centers endpoint called');
+    const db = mongoose.connection.db;
+    const reliefCentersCollection = db.collection('reliefcenters');
+    
+    // Fetch all active relief centers
+    const reliefCenters = await reliefCentersCollection.find({
+      status: 'active'
+    }).toArray();
+
+    console.log(`📍 Found ${reliefCenters.length} active relief centers`);
+    
+    // Log first center for debugging
+    if (reliefCenters.length > 0) {
+      console.log('📍 Sample relief center:', JSON.stringify(reliefCenters[0], null, 2));
+    }
+
+    // Transform data for mobile app
+    const transformedCenters = reliefCenters.map(center => {
+      // Handle different location formats
+      let latitude, longitude, address;
+      
+      if (center.location) {
+        // Check if it's GeoJSON format (coordinates array)
+        if (center.location.coordinates && Array.isArray(center.location.coordinates)) {
+          longitude = center.location.coordinates[0];
+          latitude = center.location.coordinates[1];
+          address = center.location.address || center.location.name || 'Address not specified';
+        }
+        // Check if it's simple lat/lng format
+        else if (center.location.latitude !== undefined && center.location.longitude !== undefined) {
+          latitude = center.location.latitude;
+          longitude = center.location.longitude;
+          address = center.location.address || 'Address not specified';
+        }
+        // Check if it's lat/lng format
+        else if (center.location.lat !== undefined && center.location.lng !== undefined) {
+          latitude = center.location.lat;
+          longitude = center.location.lng;
+          address = center.location.address || 'Address not specified';
+        }
+        // Fallback: use any available address
+        else {
+          latitude = 33.6844; // Default to Islamabad
+          longitude = 73.0479;
+          address = center.location.address || center.location.name || 'Address not specified';
+        }
+      } else {
+        // No location object at all
+        latitude = 33.6844;
+        longitude = 73.0479;
+        address = 'Location not specified';
+      }
+
+      return {
+        id: center._id.toString(),
+        name: center.name,
+        location: {
+          latitude: latitude,
+          longitude: longitude,
+          address: address
+        },
+        types: center.types || [],
+        adminName: center.adminName,
+        adminEmail: center.adminEmail,
+        adminId: center.adminId ? center.adminId.toString() : null,
+        status: center.status,
+        stats: {
+          pendingRequests: center.stats?.pendingRequests || 0,
+          approvedRequests: center.stats?.totalApproved || center.stats?.approvedRequests || 0,
+          rejectedRequests: center.stats?.totalRejected || center.stats?.rejectedRequests || 0,
+          totalRequestsHandled: center.stats?.totalRequestsHandled || 0
+        },
+        inventory: center.inventory || {},
+        createdAt: center.createdAt,
+        updatedAt: center.updatedAt
+      };
+    });
+
+    console.log(`✅ Returning ${transformedCenters.length} relief centers`);
+
+    res.json({
+      success: true,
+      data: transformedCenters,
+      count: transformedCenters.length
+    });
+
+  } catch (error) {
+    console.error('❌ Error fetching relief centers:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch relief centers',
+      error: error.message
+    });
+  }
+});
+
+// @route   GET /api/relief-centers/:centerId
+// @desc    Get specific relief center details
+// @access  Public
+app.get('/api/relief-centers/:centerId', async (req, res) => {
+  try {
+    const { centerId } = req.params;
+    const db = mongoose.connection.db;
+    const reliefCentersCollection = db.collection('reliefcenters');
+
+    const ObjectId = mongoose.Types.ObjectId;
+    const reliefCenter = await reliefCentersCollection.findOne({
+      _id: new ObjectId(centerId)
+    });
+
+    if (!reliefCenter) {
+      return res.status(404).json({
+        success: false,
+        message: 'Relief center not found'
+      });
+    }
+
+    // Transform data for mobile app
+    const transformedCenter = {
+      id: reliefCenter._id.toString(),
+      name: reliefCenter.name,
+      location: {
+        latitude: reliefCenter.location?.coordinates?.[1] || reliefCenter.location?.latitude,
+        longitude: reliefCenter.location?.coordinates?.[0] || reliefCenter.location?.longitude,
+        address: reliefCenter.location?.address || 'Address not specified'
+      },
+      types: reliefCenter.types || [],
+      adminName: reliefCenter.adminName,
+      adminEmail: reliefCenter.adminEmail,
+      adminId: reliefCenter.adminId,
+      status: reliefCenter.status,
+      stats: reliefCenter.stats || {
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0
+      },
+      inventory: reliefCenter.inventory || {},
+      createdAt: reliefCenter.createdAt,
+      updatedAt: reliefCenter.updatedAt
+    };
+
+    res.json({
+      success: true,
+      data: transformedCenter
+    });
+
+  } catch (error) {
+    console.error('❌ Error fetching relief center:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch relief center',
+      error: error.message
+    });
+  }
+});
+
 // ======================== RESOURCE REQUEST ROUTES ========================
 
 // Import resource request routes
@@ -717,15 +886,37 @@ app.listen(PORT, '0.0.0.0', () => {
   const networkInterfaces = os.networkInterfaces();
   let localIP = 'localhost';
   
-  // Find the first non-internal IPv4 address
+  // Collect all non-internal IPv4 addresses with their interface names
+  const addresses = [];
   for (const name of Object.keys(networkInterfaces)) {
     for (const net of networkInterfaces[name]) {
       if (net.family === 'IPv4' && !net.internal) {
-        localIP = net.address;
-        break;
+        addresses.push({ name, address: net.address });
       }
     }
-    if (localIP !== 'localhost') break;
+  }
+  
+  // Prioritize WiFi and Ethernet, avoid VirtualBox (192.168.56.x) and VMware (192.168.99.x)
+  const priorityOrder = ['Wi-Fi', 'WiFi', 'Ethernet', 'eth0', 'en0', 'wlan0'];
+  
+  // Try to find preferred network adapter
+  for (const preferred of priorityOrder) {
+    const found = addresses.find(addr => 
+      addr.name.toLowerCase().includes(preferred.toLowerCase())
+    );
+    if (found) {
+      localIP = found.address;
+      break;
+    }
+  }
+  
+  // If no preferred adapter found, use any non-VirtualBox/VMware address
+  if (localIP === 'localhost' && addresses.length > 0) {
+    const filtered = addresses.find(addr => 
+      !addr.address.startsWith('192.168.56.') && 
+      !addr.address.startsWith('192.168.99.')
+    );
+    localIP = filtered ? filtered.address : addresses[0].address;
   }
   
   console.log(`🚀 TremorAid API Server running on port ${PORT}`);

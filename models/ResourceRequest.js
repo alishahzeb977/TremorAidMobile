@@ -8,79 +8,55 @@ const ResourceRequestSchema = new mongoose.Schema({
     required: true,
     default: () => 'req_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
   },
-  title: {
-    type: String,
-    required: true,
-    trim: true,
-    maxLength: 100
-  },
-  description: {
-    type: String,
-    required: false,
-    trim: true,
-    maxLength: 500,
-    default: ''
-  },
   
-  // Request Type and Category
-  type: {
-    type: String,
-    required: true,
-    enum: ['supplies', 'logistics', 'shelter', 'medical'],
-    default: 'supplies'
+  // User Information (Reporter)
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
   },
-  
-  // Location Information
-  location: {
+  userName: {
     type: String,
     required: true,
     trim: true
   },
-  coordinates: {
-    latitude: {
-      type: Number,
-      required: false
-    },
-    longitude: {
-      type: Number,
-      required: false
-    }
-  },
-  
-  // Priority and Scale
-  urgency: {
-    type: String,
-    required: true,
-    enum: ['low', 'medium', 'high', 'critical'],
-    default: 'medium'
-  },
-  peopleAffected: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 10000
-  },
-  
-  // Contact Information
-  contactPerson: {
+  userEmail: {
     type: String,
     required: true,
     trim: true
   },
   contactPhone: {
     type: String,
-    required: false,
-    trim: true
-  },
-  contactEmail: {
-    type: String,
-    required: false,
+    required: true,
     trim: true
   },
   
-  // Requested Items/Resources
+  // Location Information
+  location: {
+    latitude: {
+      type: Number,
+      required: true
+    },
+    longitude: {
+      type: Number,
+      required: true
+    },
+    address: {
+      type: String,
+      required: true,
+      trim: true
+    }
+  },
+  
+  // Requested Items with Categories
   items: [{
-    name: {
+    category: {
+      type: String,
+      required: true,
+      enum: ['shelter', 'medical', 'logistics', 'food'],
+      trim: true
+    },
+    itemName: {
       type: String,
       required: true,
       trim: true
@@ -93,25 +69,101 @@ const ResourceRequestSchema = new mongoose.Schema({
     unit: {
       type: String,
       required: true,
-      trim: true,
-      default: 'pieces'
-    },
-    priority: {
-      type: String,
-      enum: ['low', 'medium', 'high'],
-      default: 'medium'
+      trim: true
     }
   }],
+  
+  // Priority and Scale
+  urgency: {
+    type: String,
+    required: true,
+    enum: ['low', 'medium', 'high', 'critical'],
+    default: 'medium'
+  },
+  description: {
+    type: String,
+    required: false,
+    trim: true,
+    maxLength: 500,
+    default: ''
+  },
+  affectedPeople: {
+    type: Number,
+    required: true,
+    min: 1,
+    max: 100000
+  },
   
   // Status Management
   status: {
     type: String,
     required: true,
-    enum: ['pending', 'reviewing', 'approved', 'in_progress', 'completed', 'rejected', 'cancelled'],
+    enum: ['pending', 'assigned', 'approved', 'in_progress', 'fulfilled', 'rejected', 'cancelled'],
     default: 'pending'
   },
   
-  // User Information
+  // Relief Center Assignment
+  assignedReliefCenter: {
+    centerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ReliefCenter',
+      required: false
+    },
+    centerName: {
+      type: String,
+      required: false
+    },
+    distance: {
+      type: Number, // in kilometers
+      required: false
+    },
+    assignedAt: {
+      type: Date,
+      required: false
+    }
+  },
+  
+  // Routing History (for tracking which centers reviewed/rejected)
+  routingHistory: [{
+    centerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ReliefCenter',
+      required: true
+    },
+    centerName: {
+      type: String,
+      required: true
+    },
+    action: {
+      type: String,
+      enum: ['assigned', 'approved', 'rejected'],
+      required: true
+    },
+    reason: {
+      type: String,
+      trim: true
+    },
+    timestamp: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+  
+  // Escalation to Super Admin
+  escalatedToSuperAdmin: {
+    type: Boolean,
+    default: false
+  },
+  escalationReason: {
+    type: String,
+    trim: true
+  },
+  escalatedAt: {
+    type: Date,
+    required: false
+  },
+  
+  // Legacy fields for backward compatibility
   requesterId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -119,12 +171,12 @@ const ResourceRequestSchema = new mongoose.Schema({
   },
   requesterEmail: {
     type: String,
-    required: true,
+    required: false,
     trim: true
   },
   requesterRole: {
     type: String,
-    required: true,
+    required: false,
     enum: ['Reporter', 'Admin', 'User'],
     default: 'Reporter'
   },

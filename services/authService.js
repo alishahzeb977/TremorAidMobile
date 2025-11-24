@@ -205,20 +205,27 @@ class AuthService {
   // User Login
   async loginUser(email, password) {
     try {
+      console.log('🔍 AuthService: Starting login for:', email);
       await this.init();
       const usersCollection = this.db.collection('users');
 
       // Find user by email
+      console.log('🔍 AuthService: Searching for user in database...');
       const user = await usersCollection.findOne({ email: email.toLowerCase() });
+      
       if (!user) {
+        console.log('❌ AuthService: User not found');
         return {
           success: false,
           message: 'Invalid email or password'
         };
       }
 
+      console.log('✅ AuthService: User found:', { email: user.email, userType: user.userType, isActive: user.isActive });
+
       // Check if user is active
       if (!user.isActive) {
+        console.log('❌ AuthService: User account is deactivated');
         return {
           success: false,
           message: 'Account is deactivated. Please contact support.'
@@ -226,13 +233,18 @@ class AuthService {
       }
 
       // Verify password
+      console.log('🔍 AuthService: Verifying password...');
       const isPasswordValid = await bcrypt.compare(password, user.password);
+      
       if (!isPasswordValid) {
+        console.log('❌ AuthService: Invalid password');
         return {
           success: false,
           message: 'Invalid email or password'
         };
       }
+
+      console.log('✅ AuthService: Password verified successfully');
 
       // Update last login
       await usersCollection.updateOne(
