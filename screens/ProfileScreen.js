@@ -30,7 +30,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../App';
 
-const ProfileScreen = ({ navigation }) => {
+const ProfileScreen = ({ navigation, route }) => {
   const theme = useTheme();
   const { user, logout, updateUser } = useAuth();
   const [profileImage, setProfileImage] = useState(null);
@@ -61,6 +61,17 @@ const ProfileScreen = ({ navigation }) => {
       }
     })();
   }, []);
+
+  // Handle navigation from HomeScreen
+  useEffect(() => {
+    if (route.params?.navigateTo) {
+      const screenName = route.params.navigateTo;
+      // Clear the param to avoid re-triggering
+      navigation.setParams({ navigateTo: undefined });
+      // Navigate to the notification screen
+      navigation.navigate(screenName);
+    }
+  }, [route.params?.navigateTo]);
 
   const pickImage = async () => {
     try {
@@ -135,9 +146,18 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }} edges={['top', 'left', 'right']}>
+      <View style={styles.customHeader}>
+        <IconButton
+          icon="arrow-left"
+          size={24}
+          onPress={() => navigation.goBack()}
+          iconColor="#fff"
+        />
+        <Title style={styles.headerTitle}>Profile</Title>
+      </View>
       <ScrollView 
         style={styles.container}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={{ paddingBottom: 20, flexGrow: 0 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         bounces={false}
@@ -468,6 +488,20 @@ const ProfileScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  customHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    backgroundColor: '#2170A5',
+    elevation: 4,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+    flex: 1,
+  },
   container: {
     backgroundColor: '#f5f5f5',
   },

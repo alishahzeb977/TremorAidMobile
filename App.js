@@ -495,7 +495,11 @@ const ProfileStack = () => (
       headerTintColor: '#fff'
     }}
   >
-    <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
+    <Stack.Screen 
+      name="ProfileMain" 
+      component={ProfileScreen} 
+      options={{ headerShown: false }}
+    />
     <Stack.Screen name="ChangePassword" component={ChangePassword} options={{ title: 'Change Password' }} />
     <Stack.Screen name="NotificationsList" component={NotificationsList} options={{ title: 'My Notifications' }} />
     <Stack.Screen name="ReporterNotifications" component={ReporterNotificationsScreen} options={{ title: 'Notifications' }} />
@@ -506,10 +510,12 @@ const ProfileStack = () => (
 
 const ReportStack = () => (
   <Stack.Navigator 
-    initialRouteName="SubmitBuildingAI" // This was already set to AI Building form
     screenOptions={{ headerStyle: { backgroundColor: theme.colors.primary }, headerTintColor: '#fff' }}
   >
-    {/* Module 3 Screens - AI Damage Assessment (SubmitBuildingAI is now first) */}
+    {/* Module 4 - Manual Earthquake Reports (First screen) */}
+    <Stack.Screen name="SubmitManualReport" component={SubmitManualReportScreen} options={{ headerShown: false }} />
+    
+    {/* Module 3 Screens - AI Damage Assessment */}
     <Stack.Screen 
       name="SubmitBuildingAI" 
       component={SubmitBuildingScreen} 
@@ -521,7 +527,7 @@ const ReportStack = () => (
             icon="arrow-left"
             iconColor="#fff"
             size={24}
-            onPress={() => navigation.goBack()}
+            onPress={() => navigation.navigate('Home')}
           />
         ),
       })} 
@@ -531,8 +537,7 @@ const ReportStack = () => (
     <Stack.Screen name="GenerateDownloadReport" component={GenerateDownloadReportScreen} options={{ title: 'Generate AI Report PDF' }} />
     <Stack.Screen name="RequestReassessment" component={RequestReassessmentScreen} options={{ title: 'Request AI Reassessment' }} />
 
-    {/* Module 4 - Manual Earthquake Reports */}
-    <Stack.Screen name="SubmitManualReport" component={SubmitManualReportScreen} options={{ title: 'Submit Earthquake Report' }} />
+    {/* Module 4 - Other screens */}
     <Stack.Screen name="SearchManualReports" component={SearchManualReportsScreen} options={{ title: 'Search Public Reports' }} />
     <Stack.Screen name="ManualReportDetail" component={ViewReportScreen} options={{ title: 'Manual Report Details' }} />
     
@@ -636,7 +641,7 @@ const AppTabs = () => {
           tabBarIcon: ({ focused, color, size }) => {
             let iconName;
             if (route.name === 'Home') iconName = focused ? 'home-analytics' : 'home-outline';
-            else if (route.name === 'Reports') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
+            else if (route.name === 'Assessment') iconName = focused ? 'file-document-multiple' : 'file-document-multiple-outline';
             else if (route.name === 'Map') iconName = focused ? 'map-marker-radius' : 'map-marker-radius-outline';
             else if (route.name === 'Probability') iconName = focused ? 'pulse' : 'pulse';
             else if (route.name === 'Profile') iconName = focused ? 'account-cog' : 'account-cog-outline';
@@ -675,7 +680,16 @@ const AppTabs = () => {
           // Regular User Tabs
           <>
             <Tab.Screen name="Home" component={HomeScreen} />
-            <Tab.Screen name="Reports" component={ReportStack} />
+            <Tab.Screen 
+              name="Assessment" 
+              component={ReportStack}
+              listeners={({ navigation }) => ({
+                tabPress: (e) => {
+                  e.preventDefault();
+                  navigation.navigate('Assessment', { screen: 'SubmitBuildingAI' });
+                },
+              })}
+            />
             <Tab.Screen name="Map" component={MapScreen} />
             <Tab.Screen name="Probability" component={ProbabilityStack} />
             <Tab.Screen name="Profile" component={ProfileStack} />

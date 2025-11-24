@@ -100,7 +100,7 @@ const Privacy = ({ navigation }) => {
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }} edges={['top', 'left', 'right']}>
       <ScrollView 
         style={styles.container}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ paddingBottom: 20, flexGrow: 0 }}
         keyboardShouldPersistTaps="handled"
       >
       <Surface style={[styles.headerSurface, {backgroundColor: theme.colors.surface}]}>
