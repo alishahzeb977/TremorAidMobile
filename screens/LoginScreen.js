@@ -135,7 +135,7 @@ const LoginScreen = ({ navigation }) => {
                 >
                   <Picker.Item label="User" value="User" />
                   <Picker.Item label="Reporter" value="Reporter" />
-                  <Picker.Item label="Admin" value="Admin" />
+                  {/* <Picker.Item label="Admin" value="Admin" /> */}
                 </Picker>
               </View>
               {errors.role && <HelperText type="error" visible={!!errors.role}>{errors.role}</HelperText>}

@@ -1796,7 +1796,7 @@ const AftershockProbabilityScreen = ({ navigation }) => {
       contentContainerStyle={styles.modalContent}
     >
       {selectedEvent && (
-        <Card>
+        <Card style={{backgroundColor: theme.colors.surface}}>
           <Card.Title 
             title={selectedEvent.earthquakeCount ? "Area Details" : "Earthquake Details"}
             subtitle={selectedEvent.place}

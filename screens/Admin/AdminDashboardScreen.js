@@ -20,7 +20,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../../App';
 
-const API_BASE_URL = 'http://192.168.18.27:3000';
+const API_BASE_URL = 'http://192.168.18.145:3000';
 
 // Mock user data for demonstration
 const mockUsers = [
@@ -111,6 +111,8 @@ const AdminDashboardScreen = ({ navigation }) => {
 
   console.log('🔍 AdminDashboardScreen - AuthContext:', authContext);
   console.log('🔍 AdminDashboardScreen - Current user from AuthContext:', currentUser);
+  console.log('🔍 AdminDashboardScreen - Navigation object:', navigation);
+  console.log('🔍 AdminDashboardScreen - Navigation state:', navigation?.getState());
 
   const onChangeSearch = query => setSearchQuery(query);
 
@@ -212,7 +214,18 @@ const AdminDashboardScreen = ({ navigation }) => {
         <Card.Actions>
           <Button 
             mode="contained" 
-            onPress={() => navigation.navigate('ReviewApplications')}
+            onPress={() => {
+              console.log('📍 Button pressed - Attempting navigation');
+              console.log('📍 Navigation object exists:', !!navigation);
+              console.log('📍 Navigation.navigate exists:', !!navigation?.navigate);
+              try {
+                navigation.navigate('ReviewApplications');
+                console.log('✅ Navigation call completed');
+              } catch (error) {
+                console.error('❌ Navigation error:', error);
+                Alert.alert('Navigation Error', error.message);
+              }
+            }}
           >
             Manage Applications
           </Button>
@@ -456,6 +469,7 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: 16,
     elevation: 2,
+    backgroundColor: '#ffffff',
   },
   userTabsContainer: {
     flexDirection: 'row',

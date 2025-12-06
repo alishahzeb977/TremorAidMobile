@@ -182,9 +182,10 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   welcomeText: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: 20,
+    fontWeight: '500',
     textAlign: 'center',
+    color: 'white',
   },
   subtitle: {
     fontSize: 16,

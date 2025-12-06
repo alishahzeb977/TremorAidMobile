@@ -12,7 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // API Configuration
-const API_BASE_URL = 'http://192.168.18.27:3000';
+const API_BASE_URL = 'http://192.168.18.145:3000';
 
 // --- Module 1 Screens ---
 import SplashScreen from './screens/SplashScreen';
@@ -616,88 +616,6 @@ const AdminDashboardStack = () => (
     <Stack.Screen name="AllocateInventory" component={AllocateInventoryScreen} options={{ title: 'Allocate Inventory' }} />
   </Stack.Navigator>
 );
-
-// Super Admin Dashboard Stack (kept for backward compatibility but same as Admin)
-const SuperAdminDashboardStack = () => (
-  <Stack.Navigator 
-    screenOptions={{ 
-      headerStyle: { backgroundColor: theme.colors.primary }, 
-      headerTintColor: '#fff' 
-    }}
-  >
-    <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} options={{ title: 'Super Admin Dashboard' }} />
-    <Stack.Screen name="ReliefCentersList" component={ReliefCentersListScreen} options={{ title: 'Relief Centers' }} />
-    <Stack.Screen name="CreateReliefCenter" component={CreateReliefCenterScreen} options={{ title: 'Create Relief Center' }} />
-    <Stack.Screen name="ReliefCenterDetails" component={ReliefCenterDetailsScreen} options={{ title: 'Center Details' }} />
-    <Stack.Screen name="AllocateInventory" component={AllocateInventoryScreen} options={{ title: 'Allocate Inventory' }} />
-  </Stack.Navigator>
-);
-
-// Relief Center Admin Dashboard Stack
-const ReliefCenterAdminDashboardStack = () => (
-  <Stack.Navigator 
-    screenOptions={{ 
-      headerStyle: { backgroundColor: theme.colors.primary }, 
-      headerTintColor: '#fff' 
-    }}
-  >
-    <Stack.Screen name="ReliefCenterAdminDashboard" component={ReliefCenterAdminDashboardScreen} options={{ title: 'Relief Center Dashboard' }} />
-  </Stack.Navigator>
-);
-
-// Relief Center Inventory Stack
-const ReliefCenterInventoryStack = () => (
-  <Stack.Navigator 
-    screenOptions={{ 
-      headerStyle: { backgroundColor: theme.colors.primary }, 
-      headerTintColor: '#fff' 
-    }}
-  >
-    <Stack.Screen name="CenterInventoryView" component={CenterInventoryViewScreen} options={{ title: 'Center Inventory' }} />
-  </Stack.Navigator>
-);
-
-// Super Admin Dashboard Stack (kept for backward compatibility but same as Admin)
-const SuperAdminDashboardStack = () => (
-  <Stack.Navigator 
-    screenOptions={{ 
-      headerStyle: { backgroundColor: theme.colors.primary }, 
-      headerTintColor: '#fff' 
-    }}
-  >
-    <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} options={{ title: 'Super Admin Dashboard' }} />
-    <Stack.Screen name="ReliefCentersList" component={ReliefCentersListScreen} options={{ title: 'Relief Centers' }} />
-    <Stack.Screen name="CreateReliefCenter" component={CreateReliefCenterScreen} options={{ title: 'Create Relief Center' }} />
-    <Stack.Screen name="ReliefCenterDetails" component={ReliefCenterDetailsScreen} options={{ title: 'Center Details' }} />
-    <Stack.Screen name="AllocateInventory" component={AllocateInventoryScreen} options={{ title: 'Allocate Inventory' }} />
-  </Stack.Navigator>
-);
-
-// Relief Center Admin Dashboard Stack
-const ReliefCenterAdminDashboardStack = () => (
-  <Stack.Navigator 
-    screenOptions={{ 
-      headerStyle: { backgroundColor: theme.colors.primary }, 
-      headerTintColor: '#fff' 
-    }}
-  >
-    <Stack.Screen name="ReliefCenterAdminDashboard" component={ReliefCenterAdminDashboardScreen} options={{ title: 'Relief Center Dashboard' }} />
-  </Stack.Navigator>
-);
-
-// Relief Center Inventory Stack
-const ReliefCenterInventoryStack = () => (
-  <Stack.Navigator 
-    screenOptions={{ 
-      headerStyle: { backgroundColor: theme.colors.primary }, 
-      headerTintColor: '#fff' 
-    }}
-  >
-    <Stack.Screen name="CenterInventoryView" component={CenterInventoryViewScreen} options={{ title: 'Center Inventory' }} />
-  </Stack.Navigator>
-);
-
-
 
 const ManageReassessmentsScreen = () => (
   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>

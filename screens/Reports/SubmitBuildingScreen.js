@@ -12,7 +12,7 @@ const getStyles = (theme) => {
   
   return StyleSheet.create({
   container: { flexGrow: 1, padding: 20 },
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 20, textAlign: 'center', color: colors.primary },
+  title: { fontSize: 20, fontWeight: 'bold', marginBottom: 20, textAlign: 'center', color: colors.primary },
   input: { marginBottom: 10, backgroundColor: 'transparent' },
   mediaCard: { marginVertical: 15, paddingBottom: 10, borderRadius: 8, backgroundColor: colors.surface },
   mediaCardTitle: { fontSize: 18, color: colors.text },
@@ -202,7 +202,7 @@ const SubmitBuildingScreen = ({ navigation, route }) => {
       console.log('✅ Using existing assessment results for PDF generation');
       
       // Use fetch API to send assessment data and download PDF
-      const API_BASE_URL = 'http://192.168.18.93:8001'; // Match the service URL
+      const API_BASE_URL = 'http://192.168.18.145:8001'; // Match the service URL
       const fileName = `damage_report_${Date.now()}.pdf`;
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
       

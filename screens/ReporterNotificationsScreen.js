@@ -37,7 +37,7 @@ const ReporterNotificationsScreen = ({ navigation }) => {
     const testServerConnection = async () => {
       try {
         console.log('🔗 Testing server connection...');
-        const response = await fetch('http://192.168.18.27:3000/api/health');
+        const response = await fetch('http://192.168.18.145:3000/api/health');
         const result = await response.json();
         console.log('📡 Server test result:', result);
       } catch (error) {
@@ -66,7 +66,7 @@ const ReporterNotificationsScreen = ({ navigation }) => {
         effectiveRole: user.effectiveRole
       });
       
-      const response = await fetch(`http://192.168.18.27:3000/api/notifications/${encodeURIComponent(user.email)}`);
+      const response = await fetch(`http://192.168.18.145:3000/api/notifications/${encodeURIComponent(user.email)}`);
       console.log('📡 Notification fetch response status:', response.status);
       console.log('📡 Response headers:', response.headers);
       
@@ -111,7 +111,7 @@ const ReporterNotificationsScreen = ({ navigation }) => {
 
   const markAsRead = async (notificationId) => {
     try {
-      const response = await fetch(`http://192.168.18.27:3000/api/notifications/${notificationId}/read`, {
+      const response = await fetch(`http://192.168.18.145:3000/api/notifications/${notificationId}/read`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

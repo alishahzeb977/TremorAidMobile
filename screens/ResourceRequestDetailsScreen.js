@@ -5,8 +5,9 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
+// import { getStatusBarHeight } from '../components/StatusBarComponent';
 
-const API_BASE_URL = 'http://192.168.18.27:3000';
+const API_BASE_URL = 'http://192.168.18.145:3000';
 
 const ResourceRequestDetailsScreen = () => {
   const navigation = useNavigation();
@@ -105,15 +106,15 @@ const ResourceRequestDetailsScreen = () => {
   
   return (
     <ScrollView style={styles.container}>
-      <Card style={styles.headerCard}>
+      <Card style={[styles.headerCard, {backgroundColor: theme.colors.surface}]}>
         <Card.Content>
-          <View style={styles.headerRow}>
+          <View style={[styles.headerRow, {backgroundColor: theme.colors.surface}]}>
             <MaterialCommunityIcons 
               name="package-variant" 
               size={36} 
               color={theme.colors.primary} 
             />
-            <View style={styles.headerTitleContainer}>
+            <View style={[styles.headerTitleContainer, {backgroundColor: theme.colors.surface}]}>
               <Title style={styles.headerTitle}>Request Details</Title>
               <Chip 
                 style={[styles.statusChip, { backgroundColor: `${getStatusColor(request.status || 'pending')}20` }]}
@@ -358,15 +359,21 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    paddingHorizontal: 16,
+    backgroundColor: '#2170A5',
+    // height: 56 + getStatusBarHeight(),
+    // paddingTop: getStatusBarHeight(),
+    marginBottom: 0,
   },
   headerTitleContainer: {
     flex: 1,
-    marginLeft: 16,
+    marginLeft: 4,
   },
   headerTitle: {
-    fontSize: 22,
-    marginBottom: 4,
+    fontSize: 20,
+    fontWeight: '500',
+    color: 'white',
+    marginBottom: 0,
   },
   statusChip: {
     alignSelf: 'flex-start',
@@ -383,6 +390,7 @@ const styles = StyleSheet.create({
   card: {
     margin: 16,
     marginVertical: 8,
+    backgroundColor: '#ffffff',
   },
   sectionTitle: {
     fontSize: 18,

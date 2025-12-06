@@ -5,8 +5,9 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../App';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
+import { getStatusBarHeight } from '../components/StatusBarComponent';
 
-const API_BASE_URL = 'http://192.168.18.27:3000';
+const API_BASE_URL = 'http://192.168.18.145:3000';
 
 const HandleResourceRequestScreen = () => {
   const navigation = useNavigation();
@@ -651,13 +652,21 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    backgroundColor: '#2170A5',
+    height: 56 + getStatusBarHeight(),
+    paddingTop: getStatusBarHeight(),
+    justifyContent: 'center',
   },
   headerTitleContainer: {
     flex: 1,
+    marginLeft: 4,
   },
   headerTitle: {
-    marginBottom: 4,
+    fontSize: 20,
+    fontWeight: '500',
+    color: 'white',
+    marginBottom: 0,
   },
   statusChip: {
     alignSelf: 'flex-start',

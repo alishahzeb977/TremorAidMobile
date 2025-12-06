@@ -13,7 +13,7 @@ const getStyles = (theme) => StyleSheet.create({
   headerContainer: {
     paddingHorizontal: 20,
     paddingVertical: 10,
-    paddingTop: getStatusBarHeight() + 0,
+    paddingTop: getStatusBarHeight() - 10,
     paddingBottom: 15,
     backgroundColor: theme.colors.primary,
     borderBottomLeftRadius: 25,

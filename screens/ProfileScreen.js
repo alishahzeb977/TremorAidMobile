@@ -126,7 +126,6 @@ const ProfileScreen = ({ navigation, route }) => {
     setEditField(field);
     setEditValue(value);
     setEditDialogVisible(true);
-    backgroundColor: '#ffffff'
   };
 
   const saveField = () => {
@@ -491,16 +490,15 @@ const styles = StyleSheet.create({
   customHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
     backgroundColor: '#2170A5',
-    elevation: 4,
+    height: 56,
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
-    flex: 1,
+    color: 'white',
+    fontWeight: '500',
+    marginLeft: 4,
   },
   container: {
     backgroundColor: '#f5f5f5',

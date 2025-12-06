@@ -16,7 +16,7 @@ import {
   URGENCY_LEVELS
 } from '../utils/inventoryConstants';
 
-const API_BASE_URL = 'http://192.168.18.27:3000';
+const API_BASE_URL = 'http://192.168.18.145:3000';
 
 // Define the static styles that don't depend on theme
 const baseStyles = StyleSheet.create({
@@ -27,6 +27,7 @@ const baseStyles = StyleSheet.create({
   segmentedButtons: {
     margin: 16,
     marginTop: 16,
+    backgroundColor: '#ffffff',
   },
   formContainer: {
     flex: 1,
@@ -37,6 +38,7 @@ const baseStyles = StyleSheet.create({
   },
   card: {
     marginBottom: 16,
+    backgroundColor: '#ffffff',
   },
   cardTitle: {
     marginBottom: 16,
@@ -63,7 +65,7 @@ const baseStyles = StyleSheet.create({
     color: '#757575',
   },
   selectedRequestTypeText: {
-    color: '#6200ee',
+    color: '#2170A5',
     fontWeight: 'bold',
   },
   divider: {
@@ -145,6 +147,7 @@ const baseStyles = StyleSheet.create({
   emptyCard: {
     marginBottom: 16,
     padding: 16,
+    backgroundColor: '#ffffff',
   },
   emptyText: {
     textAlign: 'center',
@@ -152,6 +155,7 @@ const baseStyles = StyleSheet.create({
   },
   historyCard: {
     marginBottom: 16,
+    backgroundColor: '#ffffff',
   },
   requestHeader: {
     flexDirection: 'row',
@@ -230,17 +234,19 @@ const ResourceRequestScreen = () => {
   const styles = {
     ...baseStyles,
     adminHeader: {
-      paddingHorizontal: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 8,
       backgroundColor: theme.colors.primary,
-      height: 56 + getStatusBarHeight(),
-      paddingTop: getStatusBarHeight(),
-      justifyContent: 'center',
+      height: 56,
     },
     adminTitle: {
       fontSize: 20,
       color: 'white',
       fontWeight: '500',
-      marginLeft: 4,
+      flex: 1,
+      // textAlign: 'center',
+      marginLeft: 30,
     },
     adminSubtitle: {
       color: '#757575',
@@ -621,15 +627,20 @@ const ResourceRequestScreen = () => {
             {
               value: 'pending',
               label: `Pending (${requestHistory.filter(req => req.status === 'pending').length})`,
-              icon: 'clock-outline'
+              icon: 'clock-outline',
+              checkedColor: theme.colors.primary,
+              uncheckedColor: '#757575'
             },
             {
               value: 'managed',
               label: `Managed (${requestHistory.filter(req => req.status !== 'pending').length})`,
-              icon: 'check-circle-outline'
+              icon: 'check-circle-outline',
+              checkedColor: theme.colors.primary,
+              uncheckedColor: '#757575'
             },
           ]}
           style={styles.segmentedButtons}
+          theme={{ colors: { secondaryContainer: '#E3F2FD', onSecondaryContainer: theme.colors.primary } }}
         />
         
         <ScrollView 
@@ -817,10 +828,11 @@ const ResourceRequestScreen = () => {
         value={activeTab}
         onValueChange={setActiveTab}
         buttons={[
-          { value: 'create', label: 'New Request', icon: 'plus-circle' },
-          { value: 'history', label: 'Request History', icon: 'history' }
+          { value: 'create', label: 'New Request', icon: 'plus-circle', checkedColor: theme.colors.primary, uncheckedColor: '#757575' },
+          { value: 'history', label: 'Request History', icon: 'history', checkedColor: theme.colors.primary, uncheckedColor: '#757575' }
         ]}
         style={styles.segmentedButtons}
+        theme={{ colors: { secondaryContainer: '#E3F2FD', onSecondaryContainer: theme.colors.primary } }}
       />
       
       {activeTab === 'create' ? (

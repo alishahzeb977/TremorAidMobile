@@ -9,9 +9,9 @@ const EARTHQUAKE_SEVERITIES = ["Low", "Medium", "High"];
 
 const getStyles = (theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 15, paddingBottom: 15, backgroundColor: theme.colors.primary, elevation: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: theme.colors.primary, height: 56 },
   contentContainer: { padding: 20, paddingTop: 10, flexGrow: 1 },
-  title: { fontSize: 20, fontWeight: 'bold', flex: 1, color: '#fff' },
+  title: { fontSize: 20, fontWeight: '500', flex: 1, color: '#fff', textAlign: 'center', marginRight: 70 },
   input: { marginBottom: 10, backgroundColor: 'transparent' },
   pickerLabel: { fontSize: 16, marginTop: 10, marginBottom: 5, color: theme.colors.text },
   pickerContainer: { borderWidth: 1, borderRadius: 4, marginBottom: 10, height: 50, justifyContent: 'center' },

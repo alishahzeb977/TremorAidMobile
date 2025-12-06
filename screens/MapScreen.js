@@ -20,92 +20,7 @@ import { getAllReliefCenters } from '../services/reliefCenterService';
 // We'll replace mock aftershock data with real earthquake data from USGS
 const EARTHQUAKE_RADIUS_MULTIPLIER = 2000; // Base radius multiplier for visualization
 
-// Mock data for shelters
-const mockShelters = [
-  { 
-    id: 'sh1', 
-    name: 'Islamabad Community Center',
-    location: { latitude: 33.6924, longitude: 73.0479 },
-    capacity: 350,
-    occupancy: 215,
-    status: 'Active',
-    amenities: ['Water', 'Food', 'Medical', 'Electricity']
-  },
-  { 
-    id: 'sh2', 
-    name: 'Rawalpindi Public School',
-    location: { latitude: 33.5951, longitude: 73.0469 },
-    capacity: 200,
-    occupancy: 178,
-    status: 'Active',
-    amenities: ['Water', 'Food', 'Electricity']
-  },
-  { 
-    id: 'sh3', 
-    name: 'Peshawar Field Hospital',
-    location: { latitude: 34.0251, longitude: 71.5349 },
-    capacity: 120,
-    occupancy: 80,
-    status: 'Active',
-    amenities: ['Water', 'Medical']
-  }
-];
 
-// Mock data for distribution points
-const mockDistributionPoints = [
-  { 
-    id: 'dp1', 
-    name: 'Islamabad Supply Center',
-    location: { latitude: 33.7044, longitude: 73.0579 },
-    suppliesAvailable: ['Water', 'Food', 'Blankets', 'Medicine'],
-    status: 'Open',
-    scheduledHours: '8:00 AM - 6:00 PM'
-  },
-  { 
-    id: 'dp2', 
-    name: 'Lahore Distribution Hub',
-    location: { latitude: 31.5304, longitude: 74.3487 },
-    suppliesAvailable: ['Water', 'Food', 'Tents'],
-    status: 'Open',
-    scheduledHours: '9:00 AM - 5:00 PM'
-  },
-  { 
-    id: 'dp3', 
-    name: 'Karachi Relief Point',
-    location: { latitude: 24.8707, longitude: 67.0011 },
-    suppliesAvailable: ['Water', 'Food', 'Medicine'],
-    status: 'Limited Supplies',
-    scheduledHours: '10:00 AM - 4:00 PM'
-  }
-];
-
-// Mock data for medical teams
-const mockMedicalTeams = [
-  { 
-    id: 'mt1', 
-    name: 'Rapid Response Unit 1',
-    location: { latitude: 33.6944, longitude: 73.0579 },
-    personnel: 8,
-    specialties: ['Emergency', 'Trauma'],
-    status: 'Deployed'
-  },
-  { 
-    id: 'mt2', 
-    name: 'Mobile Clinic Team',
-    location: { latitude: 34.0351, longitude: 71.5149 },
-    personnel: 5,
-    specialties: ['General', 'Pediatric'],
-    status: 'Active'
-  },
-  { 
-    id: 'mt3', 
-    name: 'Field Hospital Staff',
-    location: { latitude: 30.1898, longitude: 66.9850 },
-    personnel: 12,
-    specialties: ['Surgery', 'Emergency', 'Maternity'],
-    status: 'Active'
-  }
-];
 
 
 const MapScreen = () => {
@@ -1447,7 +1362,7 @@ const MapScreen = () => {
           {/* Resource Details Modal */}
           <Modal visible={detailsModalVisible} onDismiss={() => setDetailsModalVisible(false)} contentContainerStyle={styles.resourceModalContent}>
             {selectedMarker && (
-              <Card>
+              <Card style={[{ maxHeight: '100%' }, {backgroundColor: theme.colors.surface}]}>
                 <Card.Title 
                   title={selectedMarker.name}
                   subtitle={`${selectedMarker.type === 'shelter' ? 'Shelter' : selectedMarker.type === 'distribution' ? 'Distribution Point' : 'Medical Team'} • ${selectedMarker.status}`}
@@ -1461,7 +1376,8 @@ const MapScreen = () => {
                     </View>
                   )}
                 />
-                <Card.Content>
+                <Card.Content style={{ maxHeight: '70%' }}>
+                  <ScrollView nestedScrollEnabled={true}>
                   {selectedMarker.type === 'shelter' && (
                     <>
                       <View style={styles.modalDetailRow}>
@@ -1611,17 +1527,17 @@ const MapScreen = () => {
                         <Text style={styles.modalValue}>{selectedMarker.adminName}</Text>
                       </View>
                       
-                      <View style={styles.modalDetailRow}>
+                      {/* <View style={styles.modalDetailRow}>
                         <Text style={styles.modalLabel}>Email:</Text>
                         <Text style={styles.modalValue}>{selectedMarker.adminEmail}</Text>
-                      </View>
+                      </View> */}
 
                       <View style={styles.modalDetailRow}>
                         <Text style={styles.modalLabel}>Location:</Text>
                         <Text style={styles.modalValue}>{selectedMarker.location.address}</Text>
                       </View>
 
-                      {selectedMarker.types && selectedMarker.types.length > 0 && (
+                      {/* {selectedMarker.types && selectedMarker.types.length > 0 && (
                         <>
                           <Text style={styles.modalSectionTitle}>Center Types</Text>
                           <View style={styles.chipContainer}>
@@ -1630,7 +1546,7 @@ const MapScreen = () => {
                             ))}
                           </View>
                         </>
-                      )}
+                      )} */}
 
                       {selectedMarker.stats && (
                         <>
@@ -1718,11 +1634,10 @@ const MapScreen = () => {
                       )}
                     </>
                   )}
-                  
-
+                  </ScrollView>
                 </Card.Content>
                 <Card.Actions>
-                  <Button onPress={() => setDetailsModalVisible(false)} >Close</Button>
+                  <Button mode="contained" buttonColor={theme.colors.primary} textColor={theme.colors.surface} onPress={() => setDetailsModalVisible(false)} >Close</Button>
                 </Card.Actions>
               </Card>
             )}
@@ -1825,7 +1740,7 @@ const MapScreen = () => {
                     <Text style={[styles.statValue, { color: theme.colors.primary }]}>{reliefCenterData.length}</Text>
                     <Text style={styles.statLabel}>Relief Centers</Text>
                   </View>
-                  <View style={styles.statItem}>
+                  {/* <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: theme.colors.primary }]}>{shelterData.length}</Text>
                     <Text style={styles.statLabel}>Shelters</Text>
                   </View>
@@ -1836,7 +1751,7 @@ const MapScreen = () => {
                   <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: theme.colors.primary }]}>{medicalData.length}</Text>
                     <Text style={styles.statLabel}>Medical</Text>
-                  </View>
+                  </View> */}
                 </View>
                 
                 {isEarthquakeLoading ? (

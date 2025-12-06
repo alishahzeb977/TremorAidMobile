@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "TremorAid",
-    "slug": "tremoraid",
+    "name": "",
+    "slug": "",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/logo-tremorAid.png",
@@ -28,6 +28,11 @@
     },
     "plugins": [
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a9e00473-edc4-44a9-afa4-1c800b8463b6"
+      }
+    }
   }
 }
