@@ -22,7 +22,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../App';
 
-const API_BASE_URL = 'http://192.168.18.145:3000';
+const API_BASE_URL = 'http://10.113.79.119:3000';
 
 const NotificationsList = ({ navigation }) => {
   const theme = useTheme();

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://192.168.18.145:8001';
+const API_BASE_URL = 'http://10.113.79.119:8001';
 
 /**
  * Assess damage for a single building image

@@ -202,7 +202,7 @@ const SubmitBuildingScreen = ({ navigation, route }) => {
       console.log('✅ Using existing assessment results for PDF generation');
       
       // Use fetch API to send assessment data and download PDF
-      const API_BASE_URL = 'http://192.168.18.145:8001'; // Match the service URL
+      const API_BASE_URL = 'http://10.113.79.119:8001'; // Match the service URL
       const fileName = `damage_report_${Date.now()}.pdf`;
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
       

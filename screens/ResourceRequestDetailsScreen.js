@@ -7,7 +7,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import MapView, { Marker } from 'react-native-maps';
 // import { getStatusBarHeight } from '../components/StatusBarComponent';
 
-const API_BASE_URL = 'http://192.168.18.145:3000';
+const API_BASE_URL = 'http://10.113.79.119:3000';
 
 const ResourceRequestDetailsScreen = () => {
   const navigation = useNavigation();

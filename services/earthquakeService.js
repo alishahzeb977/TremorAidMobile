@@ -186,7 +186,7 @@ export const getAftershockPredictionsForAll = async (earthquakes) => {
     }));
     
     // Send batch request to server
-    const response = await axios.post('http://192.168.18.145:8000/predict-batch/', {
+    const response = await axios.post('http://10.113.79.119:8000/predict-batch/', {
       earthquakes: earthquakeData
     });
     
@@ -208,7 +208,7 @@ export const getAftershockPredictionsForAll = async (earthquakes) => {
     const predictions = await Promise.all(
       earthquakes.map(async (quake) => {
         try {
-          const response = await axios.post('http://192.168.18.145:8000/predict/', {
+          const response = await axios.post('http://10.113.79.119:8000/predict/', {
             magnitude: quake.magnitude,
             depth: quake.depth,
             longitude: quake.location.longitude,
@@ -244,7 +244,7 @@ export const getAftershockPredictionsForAll = async (earthquakes) => {
  */
 export const getAftershockPrediction = async (quake) => {
   try {
-    const response = await axios.post('http://192.168.18.145:8000/predict/', {
+    const response = await axios.post('http://10.113.79.119:8000/predict/', {
       magnitude: quake.magnitude,
       depth: quake.depth,
       longitude: quake.location.longitude,

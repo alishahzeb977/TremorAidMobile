@@ -3,8 +3,8 @@
 
 param(
     # [string]$oldIP = "192.168.18.27",
-    [string]$oldIP = "10.113.89.107",
-    [string]$newIP = "192.168.18.145"
+    [string]$oldIP = "192.168.18.28",
+    [string]$newIP = "10.113.79.119"
 )
 
 Write-Host "=== TremorAid IP Address Updater ===" -ForegroundColor Cyan

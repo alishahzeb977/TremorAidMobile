@@ -130,7 +130,7 @@ const HomeScreen = ({ navigation }) => {
               View Earthquake Map
             </Button>
             
-            {(user?.role === 'Reporter' || user?.effectiveRole === 'Reporter') && !user?.temporaryUserMode && (
+            {/* {(user?.role === 'Reporter' || user?.effectiveRole === 'Reporter') && !user?.temporaryUserMode && (
               <Button
                 mode="outlined"
                 onPress={() => navigation.navigate('Assessment', { screen: 'SubmitManualReport' })}
@@ -140,7 +140,7 @@ const HomeScreen = ({ navigation }) => {
               >
                 Submit Report
               </Button>
-            )}
+            )} */}
             
             <Button
               mode="outlined"
